@@ -1,5 +1,5 @@
 // 把手指的滑動換成力道和方向（畫面和測試共用）
-export const SPEED = { min: 300, max: 3500 };   // 每秒幾個像素：最輕和最重
+export const SPEED = { min: 300, max: 5500 };   // 每秒幾個像素：最輕和最重
 // pts：[{x, y, t}]，t 是毫秒。rest：沙包在螢幕上的位置；target：架子中間的位置；scale：架子那裡一公尺有幾個像素
 export function readSwipe(pts, rest, target, scale) {
   if (pts.length < 2) return null;
