@@ -34,7 +34,7 @@ function nextBag() {
   state = 'ready'; waitT = 0; squash = 0; hold = { x: 0, y: 0 };
   V.bag.visible = true;
   V.bag.quaternion.identity(); V.bag.rotation.set(-0.5, 0.35, 0.1);
-  message(used === 0 ? '按住沙包往前滑，放開就丟出去' : used === BAGS - 1 ? '最後一個沙包！' : `還剩 ${W.bodies.length - W.count()} 罐`);
+  message(used === 0 ? '按住沙包往前滑，放開' : used === BAGS - 1 ? '最後一個沙包！' : `還剩 ${W.bodies.length - W.count()} 罐`);
   $('hand').hidden = !(used === 0 && !store.get('thrown'));
 }
 function doThrow(x, power) {
