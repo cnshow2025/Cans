@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>沙包丟罐子</title>
+<meta name="description" content="遊樂場的丟沙包攤位：三個沙包，把罐子全部打下來就得獎">
+<meta name="theme-color" content="#1b1633">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" aria-label="丟沙包的攤位，在畫面上往前滑就會丟出沙包"></canvas>
+<header>
+  <div id="score" aria-live="polite"><b id="down">0</b><span>／<i id="total">6</i> 罐</span></div>
+  <button id="soundBtn" aria-pressed="true">聲音 開</button>
+</header>
+<div id="gauge" hidden aria-hidden="true"><span>力道</span><div><i id="gaugeBar"></i></div></div>
+<p id="msg" role="status"></p>
+<div id="bags" aria-label="剩下的沙包"></div>
+<div id="hand" hidden aria-hidden="true"></div>
+<section id="result" hidden>
+  <h1 id="resTitle"></h1>
+  <p id="resText"></p>
+  <button id="againBtn">再玩一次</button>
+</section>
+<div id="loading">攤位準備中…</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
