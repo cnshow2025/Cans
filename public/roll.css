@@ -1,0 +1,11 @@
+/* 九宮格滾球：和丟罐子共用 style.css，這裡只放不一樣的 */
+#score { align-items: center; gap: 6px; } #score b { font-size: 30px; min-width: 0.7em; text-align: center; } #score span + b + span { margin-left: 8px; }
+header button, #score { white-space: nowrap; } @media (max-width: 360px) { header button { padding: 0 11px; } #score { padding: 4px 10px; } #score span + b + span { margin-left: 2px; } }
+#msg { top: 60dvh; bottom: auto; }
+#balls { position: fixed; left: calc(14px + env(safe-area-inset-left)); bottom: calc(16px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(3, 22px); gap: 6px; pointer-events: none; }
+#balls i { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset -3px -4px 5px #0005, inset 3px 3px 5px #fff8; } #balls i.used { background: #ffffff1f !important; box-shadow: none; }
+#hand { bottom: auto; left: 0; top: 0; margin: -23px 0 0 -23px; }
+#resBtns #parkBtn { grid-column: auto; }
+dialog ul { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 6px; } dialog li { display: flex; justify-content: space-between; padding: 8px 16px; border-radius: 12px; background: #3a3260; } dialog li span { color: #ffd257; font-weight: 700; }
+dialog button { width: 100%; margin-top: 16px; }
+@media (orientation: landscape) and (max-height: 520px) { header #score { position: absolute; left: calc(14px + env(safe-area-inset-left)); top: calc(74px + env(safe-area-inset-top)); } #msg { top: calc(132px + env(safe-area-inset-top)); left: 14px; right: auto; max-width: 30vw; font-size: 17px; } dialog li { padding: 4px 14px; } dialog ul { margin-top: 8px; } #resBtns #parkBtn { grid-column: auto; } }

@@ -1,7 +1,7 @@
 {
-  "name": "沙包丟罐子",
-  "short_name": "丟沙包",
-  "description": "遊樂場的丟沙包攤位：三個沙包，把罐子全部打下來就得獎",
+  "name": "歡樂遊樂園",
+  "short_name": "遊樂園",
+  "description": "手機上的遊樂園：沙包丟罐子、九宮格滾球",
   "lang": "zh-Hant",
   "start_url": "./",
   "scope": "./",

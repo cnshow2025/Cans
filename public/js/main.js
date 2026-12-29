@@ -6,6 +6,7 @@ import { LEVELS, MATCH } from './levels.js';
 import { PLUSH } from './plush.js';
 import { createOnline } from './online.js';
 import * as Snd from './sound.js';
+import { autoUpdate } from './pwa.js';
 
 const $ = id => document.getElementById(id);
 const store = { get(k) { try { return localStorage.getItem('cans-' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('cans-' + k, v); } catch {} } };
@@ -331,12 +332,7 @@ $('askNo').onclick = () => $('ask').close();
 $('askYes').onclick = () => { $('ask').close(); if (online.on) online.leave(); else goHome(); };
 document.querySelectorAll('.toHome').forEach(b => { b.onclick = () => { if (online.on) askRoom(); else if (b.id === 'turnHome' && busyMatch()) askMatch(); else goHome(); }; });
 function showSetupAgain() { match = null; state = 'menu'; V.bag.visible = false; showSetup(); }
-// 結束遊戲：瀏覽器不一定准網頁關掉自己，關不掉就說明怎麼關
-$('quitBtn').onclick = async () => {
-  if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
-  window.close();
-  setTimeout(() => { if (!window.closed && document.visibilityState === 'visible') $('quitBtn').textContent = '請滑掉 App'; }, 500);
-};
+$('parkBtn').onclick = () => { location.href = './'; };
 drawSound();
 addEventListener('contextmenu', e => e.preventDefault());
 
@@ -374,12 +370,4 @@ async function boot() {
 }
 boot();
 
-if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  let had = !!navigator.serviceWorker.controller;   // 第一次安裝不用重新整理
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (had) { const go = () => (state !== 'menu' || match || online?.on ? setTimeout(go, 1000) : location.reload()); go(); }
-    had = true;
-  });
-  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {}); });
-}
+autoUpdate(() => state === 'menu' && !match && !online?.on);

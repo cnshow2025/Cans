@@ -3,108 +3,42 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>沙包丟罐子</title>
-<meta name="description" content="遊樂場的丟沙包攤位：三個沙包，把罐子全部打下來就得獎">
+<title>歡樂遊樂園</title>
+<meta name="description" content="手機上的遊樂園：沙包丟罐子、九宮格滾球">
 <meta name="theme-color" content="#1b1633">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="park.css">
 </head>
 <body>
-<canvas id="view" aria-label="丟沙包的攤位，在畫面上往前滑就會丟出沙包"></canvas>
-<header id="hud" hidden>
-  <button id="leaveBtn">離開</button>
-  <div id="score" aria-live="polite"><b id="down">0</b><span>／<i id="total">6</i> 罐</span></div>
-  <button id="soundBtn" aria-pressed="true"></button>
-</header>
-<p id="msg" role="status" hidden></p>
-<div id="live" hidden><div id="others"></div><b id="clock"></b></div>
-<p id="lost" role="status" hidden></p>
-<div id="gauge" hidden aria-hidden="true"><span>力道</span><div><i id="gaugeBar"></i></div></div>
-<div id="bags" aria-label="剩下的沙包" hidden></div>
-<div id="hand" hidden aria-hidden="true"></div>
-
-<main id="home" class="screen" hidden>
-  <h1>沙包丟罐子</h1>
-  <div class="stack">
-    <button id="playBtn" class="gold"></button>
-    <button id="levelsBtn">選關卡</button>
-    <button id="onlineBtn">手機連線比賽</button>
-    <button id="matchBtn">輪流比賽</button>
-    <button id="cabinetBtn"></button>
-    <button id="quitBtn">結束遊戲</button>
+<svg id="sky" viewBox="0 0 400 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <defs><linearGradient id="n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1633"/><stop offset=".6" stop-color="#4a2a5c"/><stop offset="1" stop-color="#a8566a"/></linearGradient></defs>
+  <rect x="-600" y="-400" width="1600" height="820" fill="url(#n)"/>
+  <g id="stars" fill="#fff6e3"></g>
+  <path d="M352 104a24 24 0 1 1-14-44 19 19 0 0 0 14 44z" fill="#ffe9ae"/>
+  <g fill="#2a1f47"><path d="M-600 420v-70q90-40 180 0t180 0 180-8 110-10l28-52 28 52q60 8 120 0l22-44 22 44q90 10 180 0t180 0 200 0v88z"/></g>
+  <g id="wheelStand" stroke="#6f5aa8" stroke-width="7" stroke-linecap="round"><path d="M200 235L150 410M200 235L250 410"/></g>
+  <g id="wheel"></g>
+  <circle cx="200" cy="235" r="13" fill="#ffd257"/>
+</svg>
+<main>
+  <h1>歡樂遊樂園</h1>
+  <div id="booths">
+    <a class="booth red" href="cans.html">
+      <i class="awning"></i>
+      <svg viewBox="0 0 120 84" aria-hidden="true"><use href="#can" x="36" y="80" style="--c:#d8432f"/><use href="#can" x="66" y="80" style="--c:#1f7fa8"/><use href="#can" transform="translate(51 45) rotate(-8)" style="--c:#f0a92e"/><g transform="translate(90 26) rotate(18)"><rect x="-13" y="-11" width="26" height="22" rx="8" fill="#d8432f"/><path d="M0-11h5q8 0 8 8v6q0 8-8 8H0z" fill="#f4e3c1"/></g></svg>
+      <b>沙包丟罐子</b><small id="cansBest">收集十種娃娃</small>
+    </a>
+    <a class="booth blue" href="roll.html">
+      <i class="awning"></i>
+      <svg viewBox="0 0 120 84" aria-hidden="true"><path d="M34 4h52l20 78H14z" fill="#fff1d6"/><g fill="#3a2352"><ellipse cx="44" cy="17" rx="8" ry="5"/><ellipse cx="60" cy="17" rx="8" ry="5"/><ellipse cx="76" cy="17" rx="8" ry="5"/><ellipse cx="41" cy="34" rx="9" ry="6"/><ellipse cx="60" cy="34" rx="9" ry="6"/><ellipse cx="79" cy="34" rx="9" ry="6"/><ellipse cx="38" cy="53" rx="10" ry="7"/><ellipse cx="60" cy="53" rx="10" ry="7"/><ellipse cx="82" cy="53" rx="10" ry="7"/></g><circle cx="44" cy="15" r="7" fill="#d8432f"/><circle cx="60" cy="31" r="8" fill="#f0b429"/><circle cx="82" cy="49" r="9" fill="#2f6fd0"/><circle cx="58" cy="74" r="10" fill="#2f9a58"/><circle cx="55" cy="70" r="3" fill="#fff9"/></svg>
+      <b>九宮格滾球</b><small id="rollBest">連成線就得獎</small>
+    </a>
   </div>
+  <button id="quitBtn">結束遊戲</button>
 </main>
-
-<section id="levels" class="screen sheet" hidden>
-  <h2>選關卡</h2>
-  <div id="levelList"></div>
-  <button class="toHome">回首頁</button>
-</section>
-
-<section id="cabinet" class="screen sheet" hidden>
-  <h2>獎品櫃</h2>
-  <p id="cabinetNote"></p>
-  <div id="prizes"></div>
-  <button class="toHome">回首頁</button>
-</section>
-
-<section id="setup" class="screen sheet" hidden>
-  <h2>輪流比賽</h2>
-  <p>同一支手機輪流丟。一共三回合，每人每回合三個沙包，掉一罐得 1 分；全部清光，每剩一個沙包再加 2 分。</p>
-  <div id="count" role="group" aria-label="幾個人玩"></div>
-  <div id="names"></div>
-  <button id="goMatch" class="gold">開始比賽</button>
-  <button class="toHome">回首頁</button>
-</section>
-
-<section id="online" class="screen sheet" hidden>
-  <h2>手機連線比賽</h2>
-  <p>每個人用自己的手機，大家同時丟。2 到 8 個人，三回合比總分。</p>
-  <label for="onlineName">你的名字</label>
-  <input id="onlineName" maxlength="6" placeholder="最多 6 個字" autocomplete="off">
-  <button id="hostBtn" class="gold">開房間</button>
-  <div class="pair"><input id="roomInput" inputmode="numeric" maxlength="2" placeholder="房號（1～9）" aria-label="朋友的房號" autocomplete="off"><button id="joinBtn">加入</button></div>
-  <p id="onlineNote" class="note" role="status" hidden></p>
-  <button id="onlineHome">回首頁</button>
-</section>
-
-<section id="room" class="screen sheet" hidden>
-  <h2 id="roomTitle"></h2>
-  <div id="invite"><div id="qr"></div><div><p>朋友掃 QR code，或在「手機連線比賽」輸入房號。大家連同一個 Wi-Fi 最穩。</p><button id="shareBtn">傳連結給朋友</button></div></div>
-  <div id="roomPeople"></div>
-  <p id="roomNote" class="note" role="status" hidden></p>
-  <p id="roomWait"></p>
-  <button id="startBtn" class="gold"></button>
-  <button id="roomLeave">離開房間</button>
-</section>
-
-<section id="turn" class="screen sheet" hidden>
-  <p id="turnRound"></p>
-  <h2 id="turnTitle"></h2>
-  <ol id="table"></ol>
-  <button id="turnBtn" class="gold"></button>
-  <button id="turnHome" class="toHome">回首頁</button>
-</section>
-
-<section id="result" hidden>
-  <h2 id="resTitle"></h2>
-  <p id="resText"></p>
-  <div id="resBtns">
-    <button id="nextBtn" class="gold"></button>
-    <button id="againBtn">再玩一次</button>
-    <button id="backBtn">選關卡</button>
-  </div>
-</section>
-
-<dialog id="ask">
-  <p id="askText"></p>
-  <div><button id="askNo" class="gold">繼續比賽</button><button id="askYes">離開</button></div>
-</dialog>
-<div id="loading">攤位準備中…</div>
-<script src="vendor/peerjs.min.js" defer></script>
-<script src="vendor/qrcode.js" defer></script>
-<script type="module" src="js/main.js"></script>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="can"><rect x="-14" y="-35" width="28" height="35" rx="3" fill="var(--c)"/><rect x="-14" y="-27" width="28" height="19" fill="#fff1d6"/><ellipse cy="-35" rx="14" ry="3.500" fill="#d9dde2"/><path d="M0-25l2.300 5 5.500.4-4.200 3.500 1.400 5.300L0-13.700l-5 2.900 1.400-5.300-4.200-3.500 5.500-.4z" fill="var(--c)"/></g></defs></svg>
+<script type="module" src="js/park.js"></script>
 </body>
 </html>

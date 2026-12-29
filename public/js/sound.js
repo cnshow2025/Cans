@@ -48,3 +48,24 @@ export function thud(force) { if (!ready()) return; const t = ctx.currentTime, v
 export function whoosh(power) { if (ready()) hiss(ctx.currentTime, 0.32, 0.1 + power * 0.2, 'bandpass', 500 + power * 700, 260); }
 export function win() { if (!ready()) return; const t = ctx.currentTime; [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => { tone(f, t + i * 0.11, i === 6 ? 0.8 : 0.24, 0.16, 'triangle'); tone(f * 2, t + i * 0.11, 0.16, 0.05); }); }
 export function lose() { if (!ready()) return; const t = ctx.currentTime; [392, 349, 294].forEach((f, i) => tone(f, t + i * 0.2, 0.32, 0.14, 'triangle')); }
+
+// ===== 滾球 =====
+let rumble = null;
+// 球在木板上滾的聲音，越快越大聲；0 是停
+export function roll(speed) {
+  if (!ctx) return;
+  if (!rumble) {
+    if (!speed) return;
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = noise; s.loop = true; f.type = 'lowpass'; f.Q.value = 2; g.gain.value = 0;
+    s.connect(f).connect(g).connect(out); s.start();
+    rumble = { f, g };
+  }
+  rumble.g.gain.setTargetAtTime(on ? Math.min(0.22, speed * 0.1) : 0, ctx.currentTime, 0.04);
+  rumble.f.frequency.setTargetAtTime(120 + speed * 170, ctx.currentTime, 0.05);
+}
+export function knock(force) { if (!ready()) return; const t = ctx.currentTime, v = Math.min(0.5, 0.2 * force); tone(330, t, 0.07, v, 'triangle', 210); hiss(t, 0.03, v * 0.6, 'bandpass', 1400); }
+export function rim(force) { if (!ready()) return; const t = ctx.currentTime, v = Math.min(0.35, 0.16 * force); tone(620, t, 0.05, v, 'triangle', 480); }
+export function clack(force) { if (!ready()) return; const t = ctx.currentTime, v = Math.min(0.5, 0.3 * force); tone(1900, t, 0.04, v, 'sine', 1500); hiss(t, 0.015, v, 'highpass', 4000); }
+export function drop(n) { if (!ready()) return; const t = ctx.currentTime; tone(170, t, 0.16, 0.5, 'sine', 80); tone(440 * 2 ** ([0, 2, 4, 5, 7, 9, 11, 12, 14][n] / 12), t + 0.05, 0.3, 0.16, 'triangle'); }
+export function line() { if (!ready()) return; const t = ctx.currentTime; [784, 988, 1175, 1568].forEach((f, i) => tone(f, t + 0.12 + i * 0.07, 0.3, 0.15, 'triangle')); }

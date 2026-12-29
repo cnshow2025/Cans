@@ -45,7 +45,7 @@ h2 { font-size: 32px; }
 #home h1 { margin: auto 0 18px; font-size: clamp(40px, 13vw, 60px); text-shadow: 0 3px 0 #9c2a1c, 0 6px 16px #000a; margin-top: auto; }
 .stack { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(100%, 460px); }
 .stack button { min-height: 62px; font-size: 20px; background: #3a3260f2; padding: 0 8px; }
-#quitBtn { grid-column: 1 / -1; }
+#parkBtn { grid-column: 1 / -1; }
 .stack .gold { grid-column: 1 / -1; min-height: 74px; font-size: 26px; background: #ffd257; }
 #levelList, #prizes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 #levelList button { display: grid; align-content: center; justify-items: start; min-height: 74px; padding: 8px 14px; text-align: left; font-size: 18px; line-height: 1.3; }
@@ -92,7 +92,7 @@ dialog div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-to
   #msg { bottom: calc(16px + env(safe-area-inset-bottom)); left: 150px; right: 70px; margin-right: 0; font-size: 18px; }
   #result { padding: 24px 16px calc(12px + env(safe-area-inset-bottom)); } #result h2 { font-size: 30px; } #result p { margin: 0 0 8px; font-size: 17px; }
   #resBtns { grid-template-columns: repeat(3, 1fr); width: min(100%, 620px); } #resBtns .gold { grid-column: auto; } #resBtns button, #resBtns .gold { min-height: 52px; font-size: 19px; }
-  #home h1 { font-size: 40px; margin-bottom: 10px; } .stack { grid-template-columns: repeat(5, 1fr); width: min(100%, 760px); } .stack button { padding: 0 4px; } #quitBtn { grid-column: auto; } #invite { grid-template-columns: 130px 1fr; } #live { right: auto; justify-items: start; gap: 4px; } #others { display: grid; } #others:has(> :nth-child(4)) { grid-template-columns: auto auto; } #others small { display: none; } #turn.end { background: linear-gradient(#1b163340, #1b1633f2 70%); } #turn.end > * { width: min(62%, 560px); } .stack button { min-height: 50px; font-size: 18px; } .stack .gold { min-height: 56px; font-size: 22px; }
+  #home h1 { font-size: 40px; margin-bottom: 10px; } .stack { grid-template-columns: repeat(5, 1fr); width: min(100%, 760px); } .stack button { padding: 0 4px; } #parkBtn { grid-column: auto; } #invite { grid-template-columns: 130px 1fr; } #live { right: auto; justify-items: start; gap: 4px; } #others { display: grid; } #others:has(> :nth-child(4)) { grid-template-columns: auto auto; } #others small { display: none; } #turn.end { background: linear-gradient(#1b163340, #1b1633f2 70%); } #turn.end > * { width: min(62%, 560px); } .stack button { min-height: 50px; font-size: 18px; } .stack .gold { min-height: 56px; font-size: 22px; }
   #levelList, #prizes { grid-template-columns: repeat(5, 1fr); } #levelList button { min-height: 66px; padding: 6px 10px; } #resBtns button.gold:only-of-type { grid-column: 1 / -1; }
   .sheet { gap: 10px; } .sheet > * { width: min(100%, 700px); } .sheet button { min-height: 50px; } .sheet button.gold { min-height: 54px; font-size: 21px; } h2 { font-size: 26px; }
   #names { grid-template-columns: repeat(4, 1fr); } #names input { height: 48px; } #table { grid-template-columns: 1fr 1fr; } #table li { padding: 6px 12px; font-size: 18px; }
