@@ -4,6 +4,7 @@ import { readSwipe } from './swipe.js';
 import { createScene } from './scene.js';
 import { LEVELS, MATCH } from './levels.js';
 import { PLUSH } from './plush.js';
+import { createOnline } from './online.js';
 import * as Snd from './sound.js';
 
 const $ = id => document.getElementById(id);
@@ -11,6 +12,7 @@ const store = { get(k) { try { return localStorage.getItem('cans-' + k); } catch
 const BAGS = 3;
 const calmMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let V, W, state = 'load', used = 0, down = 0, flyT = 0, waitT = 0, squash = 0, pts = [], finger = null, hold = { x: 0, y: 0 };
+let online = null;   // 手機連線比賽
 let level = LEVELS[0], levelNo = 0, match = null;   // match：輪流比賽；null 是自己闖關
 // 紀錄：每一關最少用幾個沙包清光（有清光就有娃娃）
 let best = {};
@@ -20,7 +22,7 @@ const isOpen = i => i === 0 || !!best[i - 1] || !!best[i];
 const nextNo = () => { const i = LEVELS.findIndex((_, k) => !best[k]); return i < 0 ? 0 : i; };
 
 // ===== 畫面切換 =====
-const SCREENS = ['home', 'levels', 'cabinet', 'setup', 'turn', 'result', 'hud', 'bags', 'msg', 'gauge', 'hand'];
+const SCREENS = ['home', 'levels', 'cabinet', 'setup', 'turn', 'result', 'online', 'room', 'live', 'hud', 'bags', 'msg', 'gauge', 'hand'];
 function show(...ids) { for (const id of SCREENS) $(id).hidden = !ids.includes(id); }
 function button(html, fn) { const b = document.createElement('button'); b.append(...html); b.onclick = fn; return b; }
 const tag = (name, text) => { const e = document.createElement(name); e.textContent = text; return e; };
@@ -111,7 +113,7 @@ function nextBag() {
   V.bag.visible = true;
   V.bag.quaternion.identity(); V.bag.rotation.set(-0.5, 0.35, 0.1);
   const fresh = !store.get('thrown');
-  message(used === 0 ? (fresh ? '按住沙包往前滑，放開' : match ? `${match.names[match.who]}，換你丟` : `第 ${levelNo + 1} 關：${level.tip}`) : used === BAGS - 1 ? '最後一個沙包！' : `還剩 ${W.bodies.length - W.count()} 罐`);
+  message(used === 0 ? (fresh ? '按住沙包往前滑，放開' : online.on ? `${level.name}，開始丟！` : match ? `${match.names[match.who]}，換你丟` : `第 ${levelNo + 1} 關：${level.tip}`) : used === BAGS - 1 ? '最後一個沙包！' : `還剩 ${W.bodies.length - W.count()} 罐`);
   $('hand').hidden = !(used === 0 && fresh);
 }
 function doThrow(x, power) {
@@ -124,6 +126,7 @@ function doThrow(x, power) {
   $('gaugeBar').style.height = `${Math.max(5, power * 100)}%`;
   message('');
   hud();
+  online.progress(used, down, false);
   Snd.whoosh(power);
 }
 function celebrate(kind, scale, up = 0) {
@@ -138,6 +141,7 @@ function finish() {
   hud();
   const all = W.bodies.length, won = down === all;
   state = 'end';
+  if (online.on) { if (won) Snd.win(); $('gauge').hidden = true; online.progress(used, down, true); return; }
   if (match) { matchScore(won); return; }
   if (won) {
     const first = !best[levelNo], bigger = !first && used < best[levelNo];
@@ -200,12 +204,7 @@ function showTurn(said = '') {
   const m = match, over = m.round === MATCH.length;
   const order = m.names.map((_, i) => i);
   if (over) order.sort((a, b) => m.score[b] - m.score[a]);
-  $('table').replaceChildren(...order.map((i, k) => {
-    const li = document.createElement('li'), place = over ? order.findIndex(x => m.score[x] === m.score[i]) + 1 : i + 1;
-    if (!over && i === m.who) li.className = 'now';
-    li.append(tag('strong', place), tag('span', m.names[i]), tag('em', !over && m.gain[i] !== null ? `+${m.gain[i]}` : ''), tag('b', `${m.score[i]} 分`));
-    return li;
-  }));
+  table(order.map(i => ({ place: over ? order.findIndex(x => m.score[x] === m.score[i]) + 1 : i + 1, name: m.names[i], gain: !over && m.gain[i] !== null ? `+${m.gain[i]}` : '', score: m.score[i], now: !over && i === m.who })));
   $('turn').classList.toggle('end', over);
   if (over) {
     const top = order.filter(i => m.score[i] === m.score[order[0]]).map(i => m.names[i]);
@@ -224,6 +223,14 @@ function showTurn(said = '') {
     $('turnBtn').onclick = () => { Snd.wake(); start(l); };
   }
   show('turn');
+}
+function table(rows) {
+  $('table').replaceChildren(...rows.map(r => {
+    const li = document.createElement('li');
+    if (r.now) li.className = 'now';
+    li.append(tag('strong', r.place), tag('span', r.name), tag('em', r.gain), tag('b', `${r.score} 分`));
+    return li;
+  }));
 }
 function startAgain() { V.hidePrize(); used = 0; match.score.fill(0); match.gain.fill(null); match.round = match.who = 0; showTurn(); }
 const busyMatch = () => match && match.round < MATCH.length && (match.round || match.who || used);
@@ -295,7 +302,7 @@ function tick(now) {
   if (flying) {
     flyT += dt;
     const n = W.count();
-    if (n !== down) { down = n; $('down').textContent = n; }
+    if (n !== down) { down = n; $('down').textContent = n; online.progress(used, down, false); }
     // 停穩了，或全部掉光了，才換下一個沙包
     if ((flyT > 0.7 && W.calm()) || flyT > 6 || (n === W.bodies.length && flyT > 1.6)) {
       hud();
@@ -315,10 +322,14 @@ $('levelsBtn').onclick = showLevels;
 $('cabinetBtn').onclick = showCabinet;
 $('matchBtn').onclick = showSetup;
 $('goMatch').onclick = () => { Snd.wake(); used = 0; startMatch(); };
-$('leaveBtn').onclick = () => { if (busyMatch()) $('ask').showModal(); else if (match) showSetupAgain(); else showLevels(); };
+function ask(text, stay) { $('askText').textContent = text; $('askNo').textContent = stay; $('ask').showModal(); }
+const askMatch = () => ask('比賽還沒結束，要離開嗎？分數不會保留。', '繼續比賽');
+const askRoom = () => ask(online.host ? '你是房主，離開後房間就會關掉。要離開嗎？' : '要離開房間嗎？', '留下來');
+$('onlineBtn').onclick = () => { Snd.wake(); online.open(); };
+$('leaveBtn').onclick = () => { if (online.on) askRoom(); else if (busyMatch()) askMatch(); else if (match) showSetupAgain(); else showLevels(); };
 $('askNo').onclick = () => $('ask').close();
-$('askYes').onclick = () => { $('ask').close(); goHome(); };
-document.querySelectorAll('.toHome').forEach(b => { b.onclick = () => { if (b.id === 'turnHome' && busyMatch()) $('ask').showModal(); else goHome(); }; });
+$('askYes').onclick = () => { $('ask').close(); if (online.on) online.leave(); else goHome(); };
+document.querySelectorAll('.toHome').forEach(b => { b.onclick = () => { if (online.on) askRoom(); else if (b.id === 'turnHome' && busyMatch()) askMatch(); else goHome(); }; });
 function showSetupAgain() { match = null; state = 'menu'; V.bag.visible = false; showSetup(); }
 // 結束遊戲：瀏覽器不一定准網頁關掉自己，關不掉就說明怎麼關
 $('quitBtn').onclick = async () => {
@@ -340,17 +351,33 @@ async function boot() {
   }
   V.resize();
   addEventListener('resize', V.resize);
+  online = createOnline({
+    show, tag, store, message, table, home: goHome,
+    // 一回合開始。already：斷線重連回來時，之前已經丟過幾個
+    play(l, already = 0) {
+      match = null;
+      start(l);
+      show('hud', 'live', 'bags', 'msg');
+      if (already) { used = already; if (used >= BAGS) { state = 'end'; V.bag.visible = false; message('等其他人丟完…'); } else nextBag(); }
+      if (!store.get('thrown')) $('hand').hidden = false;
+      hud();
+    },
+    stop() { W.removeBag(); V.bag.visible = false; state = 'menu'; if ($('ask').open) $('ask').close(); },
+    celebrate(kind) { build(LEVELS[0]); celebrate(kind, 0.26, 0.33); },
+  });
   goHome();
+  const code = new URLSearchParams(location.search).get('room');   // 掃 QR code 或點連結進來
+  if (code) { history.replaceState(null, '', location.pathname); online.open(/^[1-9]$/.test(code) ? code : ''); }
   requestAnimationFrame(tick);
   $('loading').remove();
-  window.__cans = { doThrow, play, LEVELS, get match() { return match; }, get state() { return state; }, get down() { return down; }, get used() { return used; }, V, get W() { return W; } };   // 測試用
+  window.__cans = { doThrow, play, online, LEVELS, get match() { return match; }, get state() { return state; }, get down() { return down; }, get used() { return used; }, V, get W() { return W; } };   // 測試用
 }
 boot();
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   let had = !!navigator.serviceWorker.controller;   // 第一次安裝不用重新整理
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (had) { const go = () => (state !== 'menu' || match ? setTimeout(go, 1000) : location.reload()); go(); }
+    if (had) { const go = () => (state !== 'menu' || match || online?.on ? setTimeout(go, 1000) : location.reload()); go(); }
     had = true;
   });
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});

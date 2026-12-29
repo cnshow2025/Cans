@@ -4,6 +4,7 @@
 
 - 十個關卡：遠近不同、有鐵罐、有會左右移動的架子，過關才開下一關
 - 每關一隻不同的娃娃，用越少沙包越大隻，收在獎品櫃（紀錄只存在這支手機）
+- 手機連線比賽：2～8 人各用自己的手機，用房號或 QR code 加入，大家同時丟，三回合比總分
 - 輪流比賽：2～4 人同一支手機輪流丟，三回合比總分
 
 線上版：https://cnshow2025.github.io/Cans/ （可以安裝成 App，沒有網路也能玩）
@@ -17,7 +18,10 @@
 - `public/js/plush.js`：十種娃娃
 - `public/js/sound.js`：音效（程式合成）
 - `public/js/main.js`：遊戲流程、選單、比賽
-- `public/vendor/`：three.js（MIT）、Rapier 物理引擎（Apache-2.0）
+- `public/js/net.js`：手機互連（PeerJS／WebRTC），房主的手機當中心
+- `public/js/room.js`：連線比賽的規則和計分，在房主的手機裡跑
+- `public/js/online.js`：連線比賽的畫面
+- `public/vendor/`：three.js（MIT）、Rapier 物理引擎（Apache-2.0）、PeerJS（MIT）、qrcode-generator（MIT）
 
 ## 調手感
 

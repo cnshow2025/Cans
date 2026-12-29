@@ -213,7 +213,7 @@ export function createScene(canvas) {
       api.hidePrize();
       prize = makePlush(kind);
       prize.size = size * (camera.aspect < 1 ? 1 : 0.75); prize.base = (camera.aspect < 1 ? 1.42 : 1.36) + up; prizeT = 0;
-      prize.position.set(0, prize.base, 2);
+      prize.position.set(up && camera.aspect > 1 ? 1.05 : 0, prize.base, 2);   // 橫拿時名次表在中間，娃娃站旁邊
       scene.add(prize);
     },
     // 把一隻娃娃畫成小圖（獎品櫃用），背景透明

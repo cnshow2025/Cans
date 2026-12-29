@@ -19,6 +19,8 @@
   <button id="soundBtn" aria-pressed="true"></button>
 </header>
 <p id="msg" role="status" hidden></p>
+<div id="live" hidden><div id="others"></div><b id="clock"></b></div>
+<p id="lost" role="status" hidden></p>
 <div id="gauge" hidden aria-hidden="true"><span>力道</span><div><i id="gaugeBar"></i></div></div>
 <div id="bags" aria-label="剩下的沙包" hidden></div>
 <div id="hand" hidden aria-hidden="true"></div>
@@ -28,6 +30,7 @@
   <div class="stack">
     <button id="playBtn" class="gold"></button>
     <button id="levelsBtn">選關卡</button>
+    <button id="onlineBtn">手機連線比賽</button>
     <button id="matchBtn">輪流比賽</button>
     <button id="cabinetBtn"></button>
     <button id="quitBtn">結束遊戲</button>
@@ -56,6 +59,27 @@
   <button class="toHome">回首頁</button>
 </section>
 
+<section id="online" class="screen sheet" hidden>
+  <h2>手機連線比賽</h2>
+  <p>每個人用自己的手機，大家同時丟。2 到 8 個人，三回合比總分。</p>
+  <label for="onlineName">你的名字</label>
+  <input id="onlineName" maxlength="6" placeholder="最多 6 個字" autocomplete="off">
+  <button id="hostBtn" class="gold">開房間</button>
+  <div class="pair"><input id="roomInput" inputmode="numeric" maxlength="2" placeholder="房號（1～9）" aria-label="朋友的房號" autocomplete="off"><button id="joinBtn">加入</button></div>
+  <p id="onlineNote" class="note" role="status" hidden></p>
+  <button id="onlineHome">回首頁</button>
+</section>
+
+<section id="room" class="screen sheet" hidden>
+  <h2 id="roomTitle"></h2>
+  <div id="invite"><div id="qr"></div><div><p>朋友掃 QR code，或在「手機連線比賽」輸入房號。大家連同一個 Wi-Fi 最穩。</p><button id="shareBtn">傳連結給朋友</button></div></div>
+  <div id="roomPeople"></div>
+  <p id="roomNote" class="note" role="status" hidden></p>
+  <p id="roomWait"></p>
+  <button id="startBtn" class="gold"></button>
+  <button id="roomLeave">離開房間</button>
+</section>
+
 <section id="turn" class="screen sheet" hidden>
   <p id="turnRound"></p>
   <h2 id="turnTitle"></h2>
@@ -75,10 +99,12 @@
 </section>
 
 <dialog id="ask">
-  <p>比賽還沒結束，要離開嗎？分數不會保留。</p>
+  <p id="askText"></p>
   <div><button id="askNo" class="gold">繼續比賽</button><button id="askYes">離開</button></div>
 </dialog>
 <div id="loading">攤位準備中…</div>
+<script src="vendor/peerjs.min.js" defer></script>
+<script src="vendor/qrcode.js" defer></script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
