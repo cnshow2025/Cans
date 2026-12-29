@@ -2,15 +2,21 @@
 
 遊樂場的丟沙包攤位。手指按住沙包往前滑，放開就丟出去；三個沙包內把罐子全部打下架子就得獎。
 
+- 十個關卡：遠近不同、有鐵罐、有會左右移動的架子，過關才開下一關
+- 每關一隻不同的娃娃，用越少沙包越大隻，收在獎品櫃（紀錄只存在這支手機）
+- 輪流比賽：2～4 人同一支手機輪流丟，三回合比總分
+
 線上版：https://cnshow2025.github.io/Cans/ （可以安裝成 App，沒有網路也能玩）
 
 ## 檔案
 
 - `public/js/physics.js`：罐子、架子、沙包的物理，力道和拋物線
 - `public/js/swipe.js`：手指滑動換算成力道和方向
-- `public/js/scene.js`：攤位的 3D 畫面、熊熊獎品、彩帶
+- `public/js/levels.js`：十個關卡和比賽的三回合
+- `public/js/scene.js`：攤位的 3D 畫面、彩帶
+- `public/js/plush.js`：十種娃娃
 - `public/js/sound.js`：音效（程式合成）
-- `public/js/main.js`：遊戲流程
+- `public/js/main.js`：遊戲流程、選單、比賽
 - `public/vendor/`：three.js（MIT）、Rapier 物理引擎（Apache-2.0）
 
 ## 調手感

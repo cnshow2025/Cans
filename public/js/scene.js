@@ -1,6 +1,7 @@
 // 攤位的 3D 畫面
 import * as T from '../vendor/three.js';
 import { CAN, BAG, SHELF, HOME, BACK } from './physics.js';
+import { ball, makePlush } from './plush.js';
 
 const paint = (w, h, draw) => {
   const c = document.createElement('canvas');
@@ -18,7 +19,7 @@ function star(g, x, y, r, color) {
   for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, k = i % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * k, y + Math.sin(a) * k); }
   g.fill();
 }
-const LABELS = [['#d8432f', '#fff1d6', '#ffd257'], ['#1f7fa8', '#fff1d6', '#ffd257'], ['#f0a92e', '#fff1d6', '#d8432f']];
+const LABELS = [['#d8432f', '#fff1d6', '#ffd257'], ['#1f7fa8', '#fff1d6', '#ffd257'], ['#f0a92e', '#fff1d6', '#d8432f'], ['#2b2f38', '#8d96a3', '#ffd257']];   // 最後一種是鐵罐
 function canLook() {
   const side = LABELS.map(([a, b, c]) => mat(0xffffff, 0.38, { metalness: 0.25, map: paint(512, 256, (g, w, h) => {
     g.fillStyle = a; g.fillRect(0, 0, w, h);
@@ -26,13 +27,13 @@ function canLook() {
     g.fillStyle = c; g.fillRect(0, h * 0.2, w, 8); g.fillRect(0, h * 0.77, w, 8);
     for (let i = 0; i < 4; i++) star(g, w * (i + 0.5) / 4, h * 0.5, 44, a);
   }) }));
-  const metal = mat(0xd9dde2, 0.28, { metalness: 0.95 });
+  const metal = mat(0xd9dde2, 0.28, { metalness: 0.95 }), iron = mat('#4a505c', 0.4, { metalness: 0.9 });
   const { r, h } = CAN, k = 0.007;
   const body = new T.CylinderGeometry(r - 0.003, r - 0.003, h - k * 2, 28, 1, true);
   const ring = [[0, h / 2 - 0.009], [r - 0.012, h / 2 - 0.009], [r - 0.009, h / 2], [r - 0.002, h / 2], [r, h / 2 - 0.004], [r - 0.002, h / 2 - k - 0.003], [r - 0.006, h / 2 - k - 0.003]].map(p => new T.Vector2(...p));
   const top = new T.LatheGeometry(ring.reverse(), 28);
-  return i => {
-    const g = new T.Group(), a = new T.Mesh(body, side[i % 3]), t = new T.Mesh(top, metal), b = new T.Mesh(top, metal);
+  return (i, heavy) => {
+    const lid = heavy ? iron : metal, g = new T.Group(), a = new T.Mesh(body, side[heavy ? 3 : i % 3]), t = new T.Mesh(top, lid), b = new T.Mesh(top, lid);
     b.rotation.x = Math.PI;
     a.rotation.y = i * 1.3;
     a.castShadow = a.receiveShadow = true;
@@ -69,28 +70,10 @@ function makeBag() {
   return g;
 }
 
-const ball = new T.SphereGeometry(1, 20, 14);
-export function makeBear(color, belly) {
-  const g = new T.Group(), fur = mat(color, 0.95), light = mat(belly, 0.95), dark = mat('#2a1a14', 0.35);
-  const add = (m, x, y, z, sx, sy = sx, sz = sx) => { const o = new T.Mesh(ball, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); g.add(o); return o; };
-  add(fur, 0, 0, 0, 0.36, 0.4, 0.31); add(light, 0, -0.02, 0.12, 0.25, 0.29, 0.22);
-  add(fur, 0, 0.55, 0.02, 0.33, 0.3, 0.29);
-  for (const s of [-1, 1]) {
-    add(fur, s * 0.24, 0.79, 0, 0.115, 0.115, 0.07); add(light, s * 0.24, 0.79, 0.045, 0.07, 0.07, 0.04);
-    add(fur, s * 0.37, 0.12, 0.08, 0.12, 0.22, 0.12).rotation.z = s * 0.7;
-    add(fur, s * 0.23, -0.32, 0.2, 0.15, 0.14, 0.24); add(light, s * 0.23, -0.31, 0.41, 0.1, 0.1, 0.04);
-    add(dark, s * 0.12, 0.6, 0.285, 0.034, 0.042, 0.025);
-  }
-  add(light, 0, 0.49, 0.25, 0.14, 0.11, 0.1); add(dark, 0, 0.535, 0.345, 0.045, 0.032, 0.025);
-  // 領結
-  const bow = mat('#d8432f', 0.7);
-  add(bow, -0.09, 0.27, 0.27, 0.09, 0.06, 0.04); add(bow, 0.09, 0.27, 0.27, 0.09, 0.06, 0.04); add(mat('#ffd257', 0.6), 0, 0.27, 0.3, 0.035);
-  return g;
-}
-export const BEARS = [['#a8693a', '#f0d2a4'], ['#e88fa6', '#ffe3e6'], ['#5b8fc9', '#dcecfb'], ['#f2efe6', '#f7cfd0'], ['#7d5bb5', '#e5d8f7']];
-
-function booth(scene) {
-  const add = (geo, m, x, y, z, shadow = true) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.receiveShadow = true; o.castShadow = shadow; scene.add(o); return o; };
+// tent：整個攤位（會往後退）；shelf：放罐子的架子（會左右移動）
+function booth(scene, tent, shelf) {
+  let to = tent;
+  const add = (geo, m, x, y, z, shadow = true) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.receiveShadow = true; o.castShadow = shadow; to.add(o); return o; };
   // 夜空和遠處的燈
   const sky = new T.Mesh(new T.PlaneGeometry(30, 14), new T.MeshBasicMaterial({ toneMapped: false, map: paint(1024, 512, (g, w, h) => {
     const k = g.createLinearGradient(0, 0, 0, h);
@@ -103,7 +86,9 @@ function booth(scene) {
   }) }));
   sky.position.set(0, 2.2, -5);
   scene.add(sky);
+  to = scene;
   add(new T.PlaneGeometry(16, 10), mat('#5d4038', 0.95), 0, 0, 0, false).rotation.x = -Math.PI / 2;
+  to = tent;
   // 後面的木板牆
   const wood = paint(1024, 512, (g, w, h) => {
     const n = 16;
@@ -119,6 +104,7 @@ function booth(scene) {
   const pole = mat('#fff1d6', 0.6);
   for (const s of [-1, 1]) add(new T.CylinderGeometry(0.05, 0.05, 3, 14), pole, s * 1.62, 1.5, 0.3);
   // 放罐子的架子和前面的布
+  to = shelf;
   add(new T.BoxGeometry(SHELF.w, SHELF.thick, SHELF.d), mat('#c98a4b', 0.6), 0, SHELF.top - SHELF.thick / 2, 0);
   const cloth = paint(1024, 512, (g, w, h) => {
     const n = 12;
@@ -126,6 +112,7 @@ function booth(scene) {
     g.fillStyle = '#ffd257'; g.fillRect(0, 0, w, 26);
   });
   add(new T.BoxGeometry(SHELF.w - 0.06, SHELF.top - SHELF.thick, SHELF.d - 0.08), mat(0xffffff, 0.95, { map: cloth }), 0, (SHELF.top - SHELF.thick) / 2, 0);
+  to = tent;
   // 遮陽棚：一條一條，下緣是圓弧
   const n = 14, w = 3.6 / n, flap = new T.Shape();
   flap.moveTo(-w / 2, 0.42); flap.lineTo(w / 2, 0.42); flap.lineTo(w / 2, 0.08); flap.absarc(0, 0.08, w / 2, 0, Math.PI, true); flap.lineTo(-w / 2, 0.42);
@@ -133,14 +120,15 @@ function booth(scene) {
   for (let i = 0; i < n; i++) add(fg, two[i % 2], (i - (n - 1) / 2) * w, 2.42, 0.42, false);
   // 燈泡
   const bulb = new T.MeshBasicMaterial({ color: '#ffe9ae', toneMapped: false });
-  for (let i = 0; i < 13; i++) { const o = new T.Mesh(ball, bulb); o.position.set((i - 6) * 0.26, 2.36 + 0.07 * Math.cos(i * Math.PI / 2), 0.5); o.scale.setScalar(0.03); scene.add(o); }
+  for (let i = 0; i < 13; i++) { const o = new T.Mesh(ball, bulb); o.position.set((i - 6) * 0.26, 2.36 + 0.07 * Math.cos(i * Math.PI / 2), 0.5); o.scale.setScalar(0.03); tent.add(o); }
   // 牆上的獎品
   add(new T.BoxGeometry(3, 0.04, 0.24), mat('#c98a4b', 0.6), 0, 1.86, BACK + 0.12);
-  BEARS.forEach(([a, b], i) => { const o = makeBear(a, b); o.scale.setScalar(0.27); o.position.set((i - 2) * 0.39, 2.0, BACK + 0.13); scene.add(o); });
+  ['rabbit', 'bear', 'panda', 'cat', 'dino'].forEach((kind, i) => { const o = makePlush(kind); o.scale.setScalar(0.27); o.position.set((i - 2) * 0.39, 2.0, BACK + 0.13); tent.add(o); });
 }
 
 export function createScene(canvas) {
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const view = canvas;
+  const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true;
@@ -159,7 +147,10 @@ export function createScene(canvas) {
   Object.assign(sun.shadow.camera, { left: -1.8, right: 1.8, top: 1.8, bottom: -1.8, near: 0.5, far: 7 });
   sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.01; sun.shadow.radius = 3;
   scene.add(sun, sun.target);
-  booth(scene);
+  const tent = new T.Group(), shelf = new T.Group();
+  tent.add(shelf);
+  scene.add(tent);
+  booth(scene, tent, shelf);
 
   const make = canLook(), bag = makeBag();
   scene.add(bag);
@@ -175,7 +166,14 @@ export function createScene(canvas) {
   const api = {
     T, scene, camera, renderer, bag,
     get cans() { return cans; },
-    setCans(n) { cans.forEach(c => scene.remove(c)); cans = Array.from({ length: n }, (_, i) => make(i)); cans.forEach(c => scene.add(c)); },
+    setLevel(level) {
+      cans.forEach(c => scene.remove(c));
+      cans = level.cans.map((c, i) => make(i, c.heavy));
+      cans.forEach(c => scene.add(c));
+      tent.position.z = -(level.far || 0);
+      shelf.position.x = 0;
+    },
+    slide(x) { shelf.position.x = x; },
     resize() {
       const w = innerWidth, h = innerHeight, tall = w < h;
       renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
@@ -211,12 +209,22 @@ export function createScene(canvas) {
         prize.rotation.y = Math.sin(prizeT * 0.9) * 0.55;
       }
     },
-    showPrize(size, i) {
+    showPrize(size, kind, up = 0) {   // up：放高一點，下面要留給名次表
       api.hidePrize();
-      prize = makeBear(...BEARS[i % BEARS.length]);
-      prize.size = size * (camera.aspect < 1 ? 1 : 0.75); prize.base = camera.aspect < 1 ? 1.42 : 1.36; prizeT = 0;
+      prize = makePlush(kind);
+      prize.size = size * (camera.aspect < 1 ? 1 : 0.75); prize.base = (camera.aspect < 1 ? 1.42 : 1.36) + up; prizeT = 0;
       prize.position.set(0, prize.base, 2);
       scene.add(prize);
+    },
+    // 把一隻娃娃畫成小圖（獎品櫃用），背景透明
+    thumb(kind, target) {
+      const n = target.width, sc = new T.Scene(), cam = new T.PerspectiveCamera(26, 1, 0.1, 20), l = new T.DirectionalLight('#fff0d0', 2.4);
+      sc.environment = scene.environment; sc.environmentIntensity = 0.6;
+      l.position.set(1.5, 3, 4); sc.add(l, new T.HemisphereLight('#ffffff', '#6a4a5c', 0.8), makePlush(kind));
+      cam.position.set(0.5, 0.6, 4.1); cam.lookAt(0, 0.38, 0);
+      renderer.setPixelRatio(1); renderer.setSize(n, n, false); renderer.setClearColor(0, 0);
+      renderer.render(sc, cam);
+      target.getContext('2d').drawImage(view, 0, 0);
     },
     hidePrize() { if (prize) scene.remove(prize); prize = null; },
     confetti() {

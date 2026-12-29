@@ -1,7 +1,7 @@
 // 離線快取：安裝後沒有網路也能玩
 // 版本號由 scripts/deploy.sh 在上線時換掉；換了版本，手機下次打開就會更新
 const CACHE = 'cans-__VERSION__';
-const FILES = ['./', 'index.html', 'style.css', 'manifest.json', 'icon-192.png', 'icon-512.png', 'js/main.js', 'js/physics.js', 'js/scene.js', 'js/sound.js', 'js/swipe.js', 'vendor/three.js', 'vendor/rapier.js'];
+const FILES = ['./', 'index.html', 'style.css', 'manifest.json', 'icon-192.png', 'icon-512.png', 'js/main.js', 'js/levels.js', 'js/plush.js', 'js/physics.js', 'js/scene.js', 'js/sound.js', 'js/swipe.js', 'vendor/three.js', 'vendor/rapier.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));

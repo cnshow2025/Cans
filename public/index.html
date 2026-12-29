@@ -13,19 +13,71 @@
 </head>
 <body>
 <canvas id="view" aria-label="丟沙包的攤位，在畫面上往前滑就會丟出沙包"></canvas>
-<header>
+<header id="hud" hidden>
+  <button id="leaveBtn">離開</button>
   <div id="score" aria-live="polite"><b id="down">0</b><span>／<i id="total">6</i> 罐</span></div>
-  <button id="soundBtn" aria-pressed="true">聲音 開</button>
+  <button id="soundBtn" aria-pressed="true"></button>
 </header>
+<p id="msg" role="status" hidden></p>
 <div id="gauge" hidden aria-hidden="true"><span>力道</span><div><i id="gaugeBar"></i></div></div>
-<p id="msg" role="status"></p>
-<div id="bags" aria-label="剩下的沙包"></div>
+<div id="bags" aria-label="剩下的沙包" hidden></div>
 <div id="hand" hidden aria-hidden="true"></div>
-<section id="result" hidden>
-  <h1 id="resTitle"></h1>
-  <p id="resText"></p>
-  <button id="againBtn">再玩一次</button>
+
+<main id="home" class="screen" hidden>
+  <h1>沙包丟罐子</h1>
+  <div class="stack">
+    <button id="playBtn" class="gold"></button>
+    <button id="levelsBtn">選關卡</button>
+    <button id="matchBtn">輪流比賽</button>
+    <button id="cabinetBtn"></button>
+    <button id="quitBtn">結束遊戲</button>
+  </div>
+</main>
+
+<section id="levels" class="screen sheet" hidden>
+  <h2>選關卡</h2>
+  <div id="levelList"></div>
+  <button class="toHome">回首頁</button>
 </section>
+
+<section id="cabinet" class="screen sheet" hidden>
+  <h2>獎品櫃</h2>
+  <p id="cabinetNote"></p>
+  <div id="prizes"></div>
+  <button class="toHome">回首頁</button>
+</section>
+
+<section id="setup" class="screen sheet" hidden>
+  <h2>輪流比賽</h2>
+  <p>同一支手機輪流丟。一共三回合，每人每回合三個沙包，掉一罐得 1 分；全部清光，每剩一個沙包再加 2 分。</p>
+  <div id="count" role="group" aria-label="幾個人玩"></div>
+  <div id="names"></div>
+  <button id="goMatch" class="gold">開始比賽</button>
+  <button class="toHome">回首頁</button>
+</section>
+
+<section id="turn" class="screen sheet" hidden>
+  <p id="turnRound"></p>
+  <h2 id="turnTitle"></h2>
+  <ol id="table"></ol>
+  <button id="turnBtn" class="gold"></button>
+  <button id="turnHome" class="toHome">回首頁</button>
+</section>
+
+<section id="result" hidden>
+  <h2 id="resTitle"></h2>
+  <p id="resText"></p>
+  <div id="resBtns">
+    <button id="nextBtn" class="gold"></button>
+    <button id="againBtn">再玩一次</button>
+    <button id="backBtn">選關卡</button>
+  </div>
+</section>
+
+<dialog id="ask">
+  <p>比賽還沒結束，要離開嗎？分數不會保留。</p>
+  <div><button id="askNo" class="gold">繼續比賽</button><button id="askYes">離開</button></div>
+</dialog>
 <div id="loading">攤位準備中…</div>
 <script type="module" src="js/main.js"></script>
 </body>
