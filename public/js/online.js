@@ -3,6 +3,7 @@ import * as Net from './net.js';
 import { createRoom } from './room.js';
 import { $, store, tag, table } from './ui.js';
 
+// 賓果這種輪流玩的攤位自己帶規則：game.makeRoom(changed) 建房間、game.max 最多幾人、game.extra() 加入時多傳的資料，g.receive(狀態) 自己畫牌局
 // g：攤位提供的功能 { show, play(第幾回合, 已經出手幾次, { left: 剩幾秒, down: 已經得幾分 }), stop(), message, champion(), home }
 // game：這個攤位的比賽 { prefix, title, invite, rounds: [{ name, total }], shots, roundMs, points, left(還剩幾次), waiting, late }
 export function createOnline(g, game) {
@@ -28,7 +29,7 @@ export function createOnline(g, game) {
     const name = myName();
     isHost = true; room = null; S = null; sig = ''; shownRound = -1;
     const links = new Map();   // token → link
-    const r = createRoom({ totals: game.rounds.map(l => l.total), shots: game.shots, roundMs: game.roundMs, points: game.points, changed: () => queueMicrotask(tell) });
+    const changed = () => queueMicrotask(tell), r = game.makeRoom ? game.makeRoom(changed) : createRoom({ totals: game.rounds.map(l => l.total), shots: game.shots, roundMs: game.roundMs, points: game.points, changed });
     let gone = false;
     function tell() { if (gone) return; for (const [id, l] of links) l.send(r.view(id)); receive(r.view(token)); }
     const net = Net.host(game.prefix, {
@@ -43,17 +44,18 @@ export function createOnline(g, game) {
             const old = links.get(id);
             links.set(id, l);
             if (old && old !== l) old.close();
-            if (!r.join(id, m.name)) { links.delete(id); id = null; l.send({ t: 'bye', why: '房間已經滿了（最多 8 個人）' }); l.close(); }
+            if (!r.join(id, m.name, m.extra)) { links.delete(id); id = null; l.send({ t: 'bye', why: '房間已經滿了（最多 ' + (game.max || 8) + ' 個人）' }); l.close(); }
           } else if (id && m.t === 'p') r.progress(id, m);
           else if (id && m.t === 'leave') { links.delete(id); r.leave(id); id = null; }
+          else if (id && r.act) r.act(id, m);
         };
         l.onClose = () => { if (id && links.get(id) === l) { links.delete(id); r.offline(id); } };
       },
     });
-    link = { send(m) { if (m.t === 'p') r.progress(token, m); else if (m.t === 'start') r.start(); }, leave() { gone = true; r.stop(); net.leave(); } };
+    link = { send(m) { if (m.t === 'p') r.progress(token, m); else if (m.t === 'start') r.start(); else if (r.act) r.act(token, m); }, leave() { gone = true; r.stop(); net.leave(); } };
     awake(true);
     status('正在開房間…');
-    r.join(token, name);
+    r.join(token, name, game.extra && game.extra());
   }
   function joinRoom() {
     const code = $('roomInput').value.trim();
@@ -61,7 +63,7 @@ export function createOnline(g, game) {
     const name = myName();
     isHost = false; room = code; S = null; sig = ''; shownRound = -1;
     note('連線中…'); busy(true);
-    link = Net.guest(game.prefix, code, () => ({ t: 'join', token, name, v: Net.VERSION }), {
+    link = Net.guest(game.prefix, code, () => ({ t: 'join', token, name, extra: game.extra && game.extra(), v: Net.VERSION }), {
       message(m) { if (m.t === 'state') receive(m); },
       status(t) { status(t || ''); },
       end(why) { close(); open(code); note(why); if (/版本/.test(why)) navigator.serviceWorker?.getRegistration().then(r => r && r.update()).catch(() => {}); },
@@ -74,6 +76,7 @@ export function createOnline(g, game) {
     if (!link) return;
     const was = S;
     S = m;
+    if (g.receive) { if (m.phase === 'lobby' || m.seat < 0) { g.stop(); draw(); } else g.receive(m); return; }
     endsAt = m.left ? performance.now() + m.left : 0;
     const me = m.players[m.you];
     if (m.phase === 'play' && me && me.in) {
@@ -139,7 +142,7 @@ export function createOnline(g, game) {
     }
     // 大廳；比賽中途進來的人也先在這裡等
     $('turn').dataset.at = '';
-    const n = m.players.filter(p => p.online).length, late = m.phase === 'play';
+    const n = m.players.filter(p => p.online).length, late = m.phase !== 'lobby';
     $('roomTitle').textContent = room ? `房間 ${room}` : '正在開房間…';
     $('roomPeople').replaceChildren(...m.players.map((p, i) => { const e = tag('span', p.name); if (i === m.you) e.className = 'me'; return e; }));
     $('startBtn').hidden = !isHost;
@@ -183,7 +186,7 @@ export function createOnline(g, game) {
   $('roomLeave').onclick = leave;
   $('roomInput').oninput = () => { $('roomInput').value = $('roomInput').value.replace(/[^1-9]/g, '').slice(-1); };
   $('onlineHome').onclick = () => { close(); g.home(); };
-  return { open, leave, progress, get on() { return !!link; }, get host() { return isHost; },
+  return { open, leave, progress, send(m) { if (link) link.send(m); }, get on() { return !!link; }, get host() { return isHost; },
     // 這一回合其他人裡面最高的
     get rival() { return S ? Math.max(0, ...S.players.filter((p, i) => p.in && i !== S.you).map(p => p.down)) : 0; } };
 }

@@ -67,10 +67,12 @@ export function guest(prefix, room, hello, cb) {
       again();
     });
   }
-  const beat = setInterval(() => {
+  const born = Date.now(), beat = setInterval(() => {
     const now = Date.now();
     if (conn && conn.open && last) { if (now - last > LOST) again(); else conn.send({ t: 'ping' }); }
-    else if (!retry && now - started > 20000) { if (ever) again(); else end('連不上房主的手機。請大家改連同一個 Wi-Fi 或熱點再試一次'); }
+    else if (ever) { if (!retry && now - started > 20000) again(); }
+    else if (now - born > 26000) end('連不上房主的手機。請大家改連同一個 Wi-Fi 或熱點再試一次');
+    else if (!retry && now - started > 7000) again();   // 偶爾第一次會卡住，重新連一次就好
   }, BEAT);
   function leave() { stopped = true; clearInterval(beat); clearTimeout(retry); if (peer) peer.destroy(); }
   open();

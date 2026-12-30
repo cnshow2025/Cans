@@ -1,7 +1,7 @@
 {
   "name": "歡樂遊樂園",
   "short_name": "遊樂園",
-  "description": "手機上的遊樂園：沙包丟罐子、九宮格滾球、夜市投籃機",
+  "description": "手機上的遊樂園：沙包丟罐子、九宮格滾球、夜市投籃機、賓果",
   "lang": "zh-Hant",
   "start_url": "./",
   "scope": "./",
