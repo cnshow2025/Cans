@@ -78,3 +78,25 @@ export function swish(clean, n) { if (!ready()) return; const t = ctx.currentTim
 export function coin() { if (!ready()) return; const t = ctx.currentTime; for (const [f, d] of [[2093, 0], [2637, 0.09]]) { tone(f, t + d, 0.25, 0.16, 'triangle'); tone(f * 2.4, t + d, 0.1, 0.05); } for (let i = 0; i < 4; i++) hiss(t + 0.45 + i * 0.07, 0.03, 0.14, 'highpass', 3500); }
 export function beep(high) { if (ready()) tone(high ? 1320 : 880, ctx.currentTime, high ? 0.4 : 0.13, 0.14, 'square'); }
 export function buzzer() { if (!ready()) return; const t = ctx.currentTime; tone(196, t, 0.8, 0.2, 'sawtooth'); tone(233, t, 0.8, 0.14, 'square'); }
+// 投籃時的節奏：自己編的 16 拍循環。mode：null 停、'play'、'hot'（更快）
+let beat = null, step = 0, next = 0;
+export function music(mode) {
+  if (beat && beat.mode === mode) return;
+  if (!mode) { if (beat) clearInterval(beat.id); beat = null; return; }
+  if (beat) { beat.mode = mode; return; }
+  step = 0; next = 0;
+  const bass = [0, 0, 12, 0, 3, 0, 12, 3, 5, 5, 17, 5, 7, 7, 10, 12], lead = [24, null, 27, 24, null, 31, null, 29, 24, null, 27, null, 34, 31, 29, 27], f = n => 55 * 2 ** (n / 12);
+  beat = { mode, id: setInterval(() => {
+    if (!ready() || document.hidden) { next = 0; return; }
+    if (next < ctx.currentTime) next = ctx.currentTime + 0.05;
+    while (next < ctx.currentTime + 0.25) {
+      const t = next, i = step % 16, bar = Math.floor(step / 16) % 4;
+      if (i % 4 === 0) tone(120, t, 0.14, 0.26, 'sine', 42);
+      if (i % 8 === 4) hiss(t, 0.11, 0.12, 'bandpass', 1800);
+      if (i % 2) hiss(t, 0.03, 0.035, 'highpass', 7000);
+      tone(f(bass[i] + (bar === 3 ? -2 : 0)), t, 0.13, 0.085, 'sawtooth');
+      if (bar % 2 && lead[i] !== null) tone(f(lead[i] + (bar === 3 ? -2 : 0)) * 2, t, 0.12, 0.03, 'square');
+      next += 60 / (beat.mode === 'hot' ? 164 : 132) / 4; step++;
+    }
+  }, 60) };
+}

@@ -27,7 +27,7 @@
 - `public/index.html`、`js/park.js`：園區入口
 - `public/js/roll-physics.js`：滾球的物理（自己寫的，不用 Rapier）；`TABLE`、`HOLE`、`SPEED` 可以調手感
 - `public/js/roll-scene.js`、`roll.js`：滾球檯的畫面和流程
-- `public/js/hoop-physics.js`、`hoop-scene.js`、`hoop.js`：投籃機；`STAGES` 是每一關的時間、過關分數和籃框移動，`POWER`、`ANGLE` 調手感
+- `public/js/hoop-physics.js`、`hoop-scene.js`（霓虹燈和機台）、`hoop-screen.js`（大螢幕動畫）、`hoop.js`：投籃機；`STAGES` 是每一關的時間、過關分數和籃框移動，`POWER`、`ANGLE` 調手感
 - `public/js/ui.js`、`turns.js`、`online.js`、`room.js`、`net.js`：各攤位共用的比賽設定、輪流比賽、連線比賽
 - `public/js/prizes.js`、`toys.js`、`plush.js`、`cabinet.js`：獎品和獎品櫃
 - `public/js/party.js`：得獎的娃娃和彩帶；`pwa.js`：離線和自動更新

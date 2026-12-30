@@ -16,7 +16,8 @@ function message(t, keep = 1.2) { $('msg').textContent = t; note = keep; }
 function board() {
   const sec = Math.ceil(left), hot = state === 'play' && left <= P.HOT;
   $('pts').textContent = score.score; $('goal').textContent = stage.goal; $('time').textContent = sec; $('score').classList.toggle('hot', hot);
-  V.setLed(sec, score.score, stage.goal, hot, state !== 'menu');
+  V.screen({ on: state !== 'menu', time: left, score: score.score, goal: stage.goal, hot, stage: no, streak: score.streak });
+  Snd.music(state === 'play' ? (hot ? 'hot' : 'play') : null);
 }
 function goHome() {
   state = 'menu'; no = 0; stage = P.STAGES[0]; left = stage.time; score = P.createScore();
@@ -38,7 +39,7 @@ function shoot(x, power) {
   const b = W.shoot({ x: P.HAND.x + hold.x, y: P.HAND.y + hold.y, z: P.HAND.z }, P.assist(x, W.hx), power);
   if (!b) return;
   store.set('hoop-thrown', '1'); $('hand').hidden = true; $('gauge').hidden = false; $('gaugeBar').style.height = `${Math.max(5, power * 100)}%`;
-  hold = { x: 0, y: 0 }; Snd.whoosh(power * 0.5);
+  hold = { x: 0, y: 0 }; Snd.whoosh(power * 0.5); if (note > 0) message('');
 }
 function pop(text, three) { const p = V.toScreen(W.hx, P.RIM.y + 0.1, 0), e = document.createElement('b'); e.textContent = text; e.style.left = `${p.x}px`; e.style.top = `${p.y}px`; if (three) e.className = 'three'; $('pops').append(e); setTimeout(() => e.remove(), 950); }
 function finish() {
@@ -87,9 +88,8 @@ function physics(dt) {
     for (const e of W.step()) {
       if (e.kind === 'score') {
         const hot = left <= P.HOT, n = score.make(hot, e.clean);
-        pop(`+${n}${e.clean ? ' 空心' : ''}`, hot); V.swish(); Snd.swish(e.clean, score.streak); buzz(25); board();
-        if (score.streak >= 3) message(`連進 ${score.streak} 球！`);
-      } else if (e.kind === 'miss') score.miss();
+        pop(`+${n}`, hot); V.say(hot ? '三分！' : e.clean ? '空心！' : '進！', hot ? '#ff3b1f' : e.clean ? '#e0218a' : '#ff8a00'); V.swish(); Snd.swish(e.clean, score.streak); buzz(25); board();
+      } else if (e.kind === 'miss') { score.miss(); board(); }
       else loud[e.kind] = Math.max(loud[e.kind] || 0, e.force);
     }
   }
@@ -107,7 +107,7 @@ function tick(now) {
     if (wait <= 0) { state = 'play'; lastBeep = 99; Snd.beep(true); $('count').hidden = true; note = 1.6; if (!store.get('hoop-thrown')) { const s = V.toScreen(P.HAND.x, P.HAND.y, P.HAND.z); $('hand').style.left = `${s.x}px`; $('hand').style.top = `${s.y}px`; $('hand').hidden = false; message('按住球往前滑，放開', 6); } }
   } else if (state === 'play') {
     const was = left; left = Math.max(0, left - dt);
-    if (was > P.HOT && left <= P.HOT) { message('三分球時間！', 2); Snd.beep(true); }
+    if (was > P.HOT && left <= P.HOT) { V.say('三分球', '#ff3b1f'); Snd.beep(true); }
     const s = Math.ceil(left); if (s <= 5 && s > 0 && s !== lastBeep) { lastBeep = s; Snd.beep(false); }
     if (left <= 0) { state = 'buzzer'; wait = 3; finger = null; Snd.buzzer(); message('時間到！', 3); }
     board();
