@@ -1,6 +1,6 @@
 // 得獎時的娃娃和彩帶
 import * as T from '../vendor/three.js';
-import { makePlush } from './plush.js';
+import { makePrize } from './toys.js';
 
 // place()：娃娃要放哪裡、多大、面向哪裡 { pos, size, face }
 export function createParty(scene) {
@@ -12,7 +12,7 @@ export function createParty(scene) {
   return {
     show(kind, { pos, size, face }) {
       this.hide();
-      prize = new T.Group(); prize.toy = makePlush(kind); prize.add(prize.toy); prize.full = size; prize.position.copy(pos); prize.quaternion.copy(face); t = 0;
+      prize = new T.Group(); prize.toy = makePrize(kind); prize.add(prize.toy); prize.full = size; prize.position.copy(pos); prize.quaternion.copy(face); t = 0;
       scene.add(prize);
     },
     hide() { if (prize) scene.remove(prize); prize = null; },

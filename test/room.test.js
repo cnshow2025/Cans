@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRoom, points, MAX, ROUND_MS, REST_MS } from '../public/js/room.js';
+import { createRoom, MAX, REST_MS } from '../public/js/room.js';
+const ROUND_MS = 60000, points = (n, total, used) => n + (n === total ? (3 - used) * 2 : 0);
 function make() {
   let t = 0, job = null;
-  const r = createRoom({ totals: [6, 10, 6], changed() {}, now: () => t, later: (f, ms) => (job = { f, at: t + ms }), cancel: () => { job = null; } });
+  const r = createRoom({ totals: [6, 10, 6], shots: 3, roundMs: ROUND_MS, points, changed() {}, now: () => t, later: (f, ms) => (job = { f, at: t + ms }), cancel: () => { job = null; } });
   return { r, pass(ms) { t += ms; if (job && job.at <= t) { const f = job.f; job = null; f(); } } };
 }
 const see = r => r.view('a');
-test('清光時，剩下的沙包有加分', () => { assert.equal(points(6, 6, 2), 8); assert.equal(points(5, 6, 2), 5); assert.equal(points(6, 6, 3), 6); });
 test('要兩個人才能開始；大家都丟完就馬上算分，三回合後結束', () => {
   const { r, pass } = make();
   r.join('a', '爸爸'); r.start(); assert.equal(see(r).phase, 'lobby');

@@ -13,31 +13,46 @@
 </head>
 <body>
 <canvas id="view" aria-label="滾球檯，在畫面上往前滑就會把球滾出去"></canvas>
-<header>
+<header id="hud" hidden>
   <button id="leaveBtn">離開</button>
   <div id="score" aria-live="polite"><span>留住</span><b id="held">0</b><span>連線</span><b id="lines">0</b></div>
   <button id="soundBtn" aria-pressed="true"></button>
 </header>
-<p id="msg" role="status"></p>
+<p id="msg" role="status" hidden></p>
 <div id="gauge" hidden aria-hidden="true"><span>力道</span><div><i id="gaugeBar"></i></div></div>
-<div id="balls" aria-label="剩下的球"></div>
+<div id="balls" aria-label="剩下的球" hidden></div>
 <div id="hand" hidden aria-hidden="true"></div>
+
+<main id="home" class="screen" hidden>
+  <h1>九宮格滾球</h1>
+  <div class="stack">
+    <button id="playBtn" class="gold">開始玩</button>
+    <button id="onlineBtn">手機連線比賽</button>
+    <button id="matchBtn">輪流比賽</button>
+    <button id="rulesBtn">獎勵說明</button>
+    <button id="cabinetBtn"></button>
+    <button id="parkBtn">回遊樂園</button>
+  </div>
+</main>
+
 <section id="result" hidden>
   <h2 id="resTitle"></h2>
   <p id="resText"></p>
   <div id="resBtns">
     <button id="againBtn" class="gold">再玩一局</button>
-    <button id="rulesBtn">獎勵說明</button>
-    <button id="parkBtn">回遊樂園</button>
+    <button id="seeBtn">看獎品櫃</button>
+    <button id="homeBtn">回首頁</button>
   </div>
 </section>
 <dialog id="rules">
   <h2>怎麼得獎</h2>
-  <p>橫、直、斜，三顆連成一條線就有獎。</p>
+  <p>九顆球，橫、直、斜連成線就有獎</p>
   <ul><li><b>1 條線</b><span>小獎</span></li><li><b>2 條線</b><span>中獎</span></li><li><b>3 條線以上</b><span>大獎</span></li><li><b>九個洞全滿</b><span>特大獎</span></li></ul>
   <button id="rulesOk" class="gold">知道了</button>
 </dialog>
 <div id="loading">檯子準備中…</div>
+<script src="vendor/peerjs.min.js" defer></script>
+<script src="vendor/qrcode.js" defer></script>
 <script type="module" src="js/roll.js"></script>
 </body>
 </html>

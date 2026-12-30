@@ -84,3 +84,8 @@ export function createRoll() {
     },
   };
 }
+
+// 比賽計分：留住一顆 1 分，連成一條線 3 分，九個洞全滿再加 5 分
+export const scoreOf = held => { const on = held.map(h => h !== null), n = on.filter(Boolean).length; return n + linesOf(on).length * 3 + (n === 9 ? 5 : 0); };
+export const MAX_SCORE = 9 + 8 * 3 + 5;
+export const ROUNDS = [{ name: '九顆球', times: 1 }, { name: '分數加倍', times: 2 }];

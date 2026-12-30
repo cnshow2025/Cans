@@ -1,11 +1,12 @@
 // 手機互連：房主的手機當中心，朋友用房號（1～9）直接連過來，資料不經過伺服器
 export const VERSION = '__VERSION__';   // 上線時由 scripts/deploy.sh 換掉
-const PREFIX = 'cnshow-cans-', BEAT = 4000, LOST = 13000;   // 每 4 秒互相報到，13 秒沒消息就當作斷線
+const BEAT = 4000, LOST = 13000;   // 每 4 秒互相報到，13 秒沒消息就當作斷線
 const options = () => ({ debug: 0, ...(window.CANS_PEER || {}) });
 
 // cb：{ room(房號, 連上了沒, 1～9 是不是都有人用), join(link) }
 // link：{ send, close, onMessage, onClose }，由上層填 onMessage 和 onClose
-export function host(cb) {
+// prefix：每個攤位的房號分開，不會連到別的遊戲
+export function host(prefix, cb) {
   let room = 1, peer = null, stopped = false, mine = false, tried = 0, lastBeat = Date.now();
   const links = new Set();
   function drop(l) { if (l.dead) return; l.dead = true; links.delete(l); try { l.c.close(); } catch {} if (!stopped) l.onClose(); }
@@ -19,7 +20,7 @@ export function host(cb) {
   }
   (function open() {
     if (stopped) return;
-    const p = peer = new window.Peer(PREFIX + room, options());
+    const p = peer = new window.Peer(prefix + room, options());
     p.on('open', () => { mine = true; tried = 0; cb.room(room, true, false); });
     p.on('connection', accept);
     p.on('error', e => { if (e.type === 'unavailable-id' && !mine) { room = room % 9 + 1; tried++; } });   // 房號有人用，換下一個
@@ -36,7 +37,7 @@ export function host(cb) {
 }
 
 // cb：{ message(訊息), status(文字或 null), end(原因) }
-export function guest(room, hello, cb) {
+export function guest(prefix, room, hello, cb) {
   let peer = null, conn = null, last = 0, ever = false, stopped = false, started = 0, retry = null;
   const end = why => { if (!stopped) { leave(); cb.end(why); } };
   function again() { if (stopped || retry) return; conn = null; if (ever) cb.status('連線中斷，正在重新連線…'); retry = setTimeout(open, ever ? 1500 : 800); }
@@ -46,7 +47,7 @@ export function guest(room, hello, cb) {
     started = Date.now();
     const p = peer = new window.Peer(options());
     p.on('open', () => {
-      const c = conn = p.connect(PREFIX + room, { reliable: true, serialization: 'json' });
+      const c = conn = p.connect(prefix + room, { reliable: true, serialization: 'json' });
       c.on('open', () => { if (c === conn) { last = Date.now(); c.send(hello()); } });
       c.on('data', m => {
         if (c !== conn || stopped) return;

@@ -1,5 +1,5 @@
 // 園區入口：畫摩天輪、顯示各攤位的紀錄
-import { LEVELS } from './levels.js';
+import { allPrizes } from './prizes.js';
 import { autoUpdate } from './pwa.js';
 
 const $ = id => document.getElementById(id);
@@ -17,9 +17,9 @@ for (let i = 0; i < 12; i++) {
 $('wheel').innerHTML = wheel + cars;
 $('stars').innerHTML = Array.from({ length: 46 }, (_, i) => `<circle cx="${(i * 137) % 1100 - 350}" cy="${(i * 71) % 220 - 60}" r="${0.7 + (i % 3) * 0.5}" opacity="${0.4 + (i % 4) * 0.15}"/>`).join('');
 
-let got = 0;
-try { got = Object.keys(JSON.parse(get('cans-best')) || {}).length; } catch {}
-if (got) $('cansBest').textContent = `娃娃 ${got}／${LEVELS.length}`;
+const [cans, roll] = allPrizes().map(b => ({ got: b.list.filter(p => p.has).length, all: b.list.length }));
+if (cans.got) $('cansBest').textContent = `獎品 ${cans.got}／${cans.all}`;
+$('cabinetLink').textContent = `獎品櫃 ${cans.got + roll.got}／${cans.all + roll.all}`;
 const best = Number(get('roll-best'));
 if (get('roll-best') !== null) $('rollBest').textContent = best >= 10 ? `最佳：連 ${Math.floor(best / 10)} 條線` : `最佳：留住 ${best} 顆`;
 

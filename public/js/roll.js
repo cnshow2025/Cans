@@ -5,10 +5,21 @@ import { readSwipe } from './swipe.js';
 import * as Snd from './sound.js';
 import { autoUpdate } from './pwa.js';
 
-const $ = id => document.getElementById(id);
+import { createOnline } from './online.js';
+import { createTurns } from './turns.js';
+import { TIERS, ROLL, tierOf, winRoll, rollGot } from './prizes.js';
+import { nameOf } from './toys.js';
+import { $, addSheets, screens, wireLeave, wireSound, invited } from './ui.js';
+
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches, r = P.BALL.r, EDGE = P.TABLE.half - r - 0.015;
 let V, G, state = 'load', no = 0, startX = 0, pts = [], finger = null, wait = 0, lines = 0, shown = new Set(), far = 0;   // far：這顆球滾到多遠
+
+const RULE = '留住一顆球 1 分，連成一條線再加 3 分，九個洞全滿再加 5 分。第二回合分數加倍。';
+addSheets({ matchText: `同一支手機輪流滾。一共兩回合，每人每回合九顆球。${RULE}`, onlineText: `每個人用自己的手機，大家同時滾。2 到 8 個人，兩回合。${RULE}` });
+const show = screens('home', 'setup', 'turn', 'result', 'online', 'room', 'live', 'hud', 'balls', 'msg', 'gauge', 'hand');
+let online = null, turns = null, times = 1;   // times：這一回合的分數倍數
+const points = () => P.scoreOf(G.held) * times;
 
 const message = t => { $('msg').textContent = t; };
 function hud() {
@@ -16,15 +27,27 @@ function hud() {
   $('lines').textContent = lines;
   $('balls').replaceChildren(...COLORS.map((c, i) => { const e = document.createElement('i'); e.style.background = c; if (i < no || (i === no && state === 'roll')) e.className = 'used'; return e; }));
 }
-function start() {
+// extra：比賽時多顯示的東西
+function start(...extra) {
   G = P.createRoll(); V.reset(); no = 0; lines = 0; shown = new Set();
-  $('result').hidden = true; $('gauge').hidden = true; $('msg').hidden = false;
+  show('hud', 'balls', 'msg', ...extra);
   ready();
 }
+function stop() {   // 回到選單：檯子留著當背景
+  Snd.roll(0); state = 'menu';
+  G = P.createRoll(); V.reset();
+  for (const d of ['ask', 'rules']) if ($(d).open) $(d).close();
+}
+function goHome() {
+  turns.stop(); stop();
+  $('cabinetBtn').textContent = `獎品櫃 ${Object.keys(rollGot()).length}／${ROLL.flat().length}`;
+  show('home');
+}
+function play() { turns.stop(); times = 1; start(); }
 function ready() {
   state = 'ready'; startX = 0;
   V.pose(no); put();
-  message(no === 0 ? '按住球往前滑，放開' : no === 8 ? '最後一顆球！' : '');
+  message(no === 0 ? (!store.get('roll-thrown') ? '按住球往前滑，放開' : online.on ? `${P.ROUNDS[times - 1].name}，開始滾！` : turns.on ? `${turns.name}，換你滾` : '按住球往前滑，放開') : no === 8 ? '最後一顆球！' : '');
   const fresh = no === 0 && !store.get('roll-thrown');
   $('hand').hidden = !fresh;
   if (fresh) { const s = V.toScreen(0, r, 0); $('hand').style.left = `${s.x}px`; $('hand').style.top = `${s.y}px`; }
@@ -36,6 +59,7 @@ function shoot(toX, power) {
   state = 'roll'; store.set('roll-thrown', '1');
   $('hand').hidden = true; $('gauge').hidden = false; $('gaugeBar').style.height = `${Math.max(5, power * 100)}%`;
   message(''); hud();
+  turns.touch(); online.progress(no + 1, points(), false);
 }
 function landed(res) {
   Snd.roll(0);
@@ -52,16 +76,24 @@ function landed(res) {
     if (fresh.length) { Snd.line(); if (navigator.vibrate) navigator.vibrate([30, 50, 60]); message(fresh.length > 1 ? `一次連成 ${fresh.length} 條線！` : '連成一條線！'); } else message('進洞！');
   } else { V.hide(no); message(far > P.MID + P.GAP * 1.4 ? '太小力，滾回來了' : '沒留住'); }
   no++; state = 'pause'; wait = 0.75; hud();
+  online.progress(no, points(), false);
 }
+const buzz = () => { if (navigator.vibrate) navigator.vibrate([40, 60, 40, 60, 120]); };
 function finish() {
-  const n = G.held.filter(x => x !== null).length, tier = n === 9 ? 4 : Math.min(3, lines), name = ['', '小獎', '中獎', '大獎', '特大獎'][tier];
+  const n = G.held.filter(x => x !== null).length, tier = tierOf(lines, n);
   state = 'end';
-  $('resTitle').textContent = tier ? `${name}！` : `留住 ${n} 顆`;
-  $('resText').textContent = tier === 4 ? '九個洞全部滾滿了' : tier ? `連成 ${lines} 條線，留住 ${n} 顆球` : '三顆連成一條線就有獎，再試一次';
+  if (online.on) { $('gauge').hidden = true; if (tier) Snd.win(); online.progress(P.BALL.count, points(), true); return; }
+  if (turns.on) { if (tier) Snd.win(); turns.done(points(), lines ? `連成 ${lines} 條線，留住 ${n} 顆` : `留住 ${n} 顆`); return; }
   const best = store.get('roll-best') === null ? -1 : Number(store.get('roll-best')), value = lines * 10 + n;
-  if (value > best) { store.set('roll-best', value); if (best >= 0) $('resText').textContent += '，破紀錄了'; }
-  if (tier) { V.celebrate(['', 'pig', 'rabbit', 'bear', 'unicorn'][tier], [0, 0.1, 0.125, 0.15, 0.18][tier], still); Snd.win(); if (navigator.vibrate) navigator.vibrate([40, 60, 40, 60, 120]); } else Snd.lose();
-  $('msg').hidden = true; $('gauge').hidden = true; $('result').hidden = false;
+  if (tier) {
+    rollGot();   // 先補以前該得的，再發這一次的
+    const p = winRoll(tier);
+    $('resTitle').textContent = `${TIERS[tier]}！${nameOf(p.kind)}`;
+    $('resText').textContent = `${tier === 4 ? '九個洞全部滾滿了' : `連成 ${lines} 條線，留住 ${n} 顆球`}${p.count > 1 ? `，這是第 ${p.count} 個` : '，放進獎品櫃了'}`;
+    V.celebrate(p.kind, [0, 0.12, 0.135, 0.155, 0.18][tier], still); Snd.win(); buzz();
+  } else { $('resTitle').textContent = `留住 ${n} 顆`; $('resText').textContent = '三顆連成一條線就有獎，再試一次'; Snd.lose(); }
+  if (value > best) store.set('roll-best', value);
+  show('hud', 'result');
 }
 
 // ===== 手指：按哪裡，球就從哪裡出發；往前滑出去 =====
@@ -112,19 +144,38 @@ function tick(now) {
   V.frame(dt); V.render();
 }
 
-let sound = store.get('cans-sound') !== 'off';
-const drawSound = () => { $('soundBtn').textContent = sound ? '聲音 開' : '聲音 關'; $('soundBtn').setAttribute('aria-pressed', sound); Snd.setOn(sound); };
-$('soundBtn').onclick = () => { sound = !sound; store.set('cans-sound', sound ? 'on' : 'off'); drawSound(); Snd.wake(); };
-$('againBtn').onclick = () => { Snd.wake(); start(); };
-$('leaveBtn').onclick = $('parkBtn').onclick = () => { location.href = './'; };
+wireSound(Snd);
+const cabinet = () => { location.href = 'cabinet.html'; };
+$('playBtn').onclick = $('againBtn').onclick = () => { Snd.wake(); play(); };
+$('onlineBtn').onclick = () => { Snd.wake(); online.open(); };
+$('matchBtn').onclick = () => turns.setup();
+$('cabinetBtn').onclick = $('seeBtn').onclick = cabinet;
+$('homeBtn').onclick = goHome;
+$('parkBtn').onclick = () => { location.href = './'; };
 $('rulesBtn').onclick = () => $('rules').showModal();
 $('rulesOk').onclick = () => $('rules').close();
-drawSound();
 addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('visibilitychange', () => { if (document.hidden) Snd.roll(0); });
 try {
   V = createRollScene(view); V.resize(); addEventListener('resize', V.resize);
-  start(); requestAnimationFrame(tick); $('loading').remove();
-  window.__roll = { shoot(x, toX, p) { startX = x; shoot(toX, p); }, P, get state() { return state; }, get no() { return no; }, get G() { return G; }, V };   // 測試用
+  const kinds = ROLL.flat(), champion = () => { V.celebrate(kinds[Math.floor(Math.random() * kinds.length)], 0.12, still, true); Snd.win(); buzz(); };
+  turns = createTurns({ show, rounds: P.ROUNDS, idle: stop, champion, wake: Snd.wake, play: i => { times = P.ROUNDS[i].times; start(); } });
+  online = createOnline({
+    show, message, champion, stop, home: goHome,
+    // already：斷線重連回來時，之前已經滾過幾顆
+    play(i, already = 0) {
+      turns.stop(); times = P.ROUNDS[i].times; start('live');
+      if (already >= P.BALL.count) { V.hide(no); no = already; state = 'end'; message('等其他人滾完…'); hud(); } else if (already) { V.hide(no); no = already; ready(); }
+    },
+  }, {
+    prefix: 'cnshow-roll-', title: '九宮格滾球', invite: '來比九宮格滾球', rounds: P.ROUNDS.map(x => ({ name: x.name, total: P.MAX_SCORE * x.times })), shots: P.BALL.count, roundMs: 100000, points: n => n,
+    left: n => `剩 ${n} 球`, waiting: '等其他人滾完…', late: '這回合正在比，下一回合就輪到你一起滾',
+  });
+  wireLeave({ online, turns, home: goHome, menu: goHome });
+  goHome();
+  const code = invited();
+  if (code !== null) online.open(code);
+  requestAnimationFrame(tick); $('loading').remove();
+  window.__roll = { play, points, shoot(x, toX, p) { startX = x; shoot(toX, p); }, P, get state() { return state; }, get no() { return no; }, get G() { return G; }, V };   // 測試用
 } catch (e) { console.error(e); $('loading').textContent = '這支手機的瀏覽器開不了 3D 畫面，請更新 Chrome 或 Safari 後再試一次。'; }
-autoUpdate(() => state === 'end' || (state === 'ready' && no === 0));
+autoUpdate(() => state === 'menu' && !turns?.on && !online?.on);

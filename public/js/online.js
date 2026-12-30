@@ -1,21 +1,20 @@
 // 連線比賽的畫面和流程
 import * as Net from './net.js';
-import { createRoom, BAGS } from './room.js';
-import { LEVELS, MATCH } from './levels.js';
+import { createRoom } from './room.js';
+import { $, store, tag, table } from './ui.js';
 
-const $ = id => document.getElementById(id);
-
-// g：主程式提供的功能 { show, tag, store, play(關卡), stop(), message, celebrate, home, table }
-export function createOnline(g) {
+// g：攤位提供的功能 { show, play(第幾回合, 已經出手幾次), stop(), message, champion(), home }
+// game：這個攤位的比賽 { prefix, title, invite, rounds: [{ name, total }], shots, roundMs, points, left(還剩幾次), waiting, late }
+export function createOnline(g, game) {
   let link = null, isHost = false, S = null, room = null, sig = '', endsAt = 0, ticking = null, sent = '', wake = null, shownRound = -1;
-  let token = g.store.get('token');
-  if (!token) { token = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); g.store.set('token', token); }
+  let token = store.get('token');
+  if (!token) { token = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); store.set('token', token); }
   const awake = async on => { try { if (on && !wake) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } else if (!on && wake) wake.release(); } catch {} };
   document.addEventListener('visibilitychange', () => { if (link && document.visibilityState === 'visible') awake(true); });
 
   // ===== 進房間之前 =====
   function open(code = '') {
-    $('onlineName').value = g.store.get('myname') || '';
+    $('onlineName').value = store.get('myname') || '';
     $('roomInput').value = code;
     note('');
     busy(false);
@@ -23,16 +22,16 @@ export function createOnline(g) {
   }
   function note(t) { $('onlineNote').textContent = t; $('onlineNote').hidden = !t; }
   function busy(on) { for (const id of ['hostBtn', 'joinBtn']) $(id).disabled = on; }
-  const myName = () => { const n = $('onlineName').value.trim(); g.store.set('myname', n); return n; };
+  const myName = () => { const n = $('onlineName').value.trim(); store.set('myname', n); return n; };
 
   function hostRoom() {
     const name = myName();
     isHost = true; room = null; S = null; sig = ''; shownRound = -1;
     const links = new Map();   // token → link
-    const r = createRoom({ totals: MATCH.map(l => l.cans.length), changed: () => queueMicrotask(tell) });
+    const r = createRoom({ totals: game.rounds.map(l => l.total), shots: game.shots, roundMs: game.roundMs, points: game.points, changed: () => queueMicrotask(tell) });
     let gone = false;
     function tell() { if (gone) return; for (const [id, l] of links) l.send(r.view(id)); receive(r.view(token)); }
-    const net = Net.host({
+    const net = Net.host(game.prefix, {
       room(code, ok, full) { room = code; status(ok ? '' : full ? '1 到 9 號房都有人用，正在再試…' : '正在開房間…'); draw(true); },
       join(l) {
         let id = null;
@@ -62,7 +61,7 @@ export function createOnline(g) {
     const name = myName();
     isHost = false; room = code; S = null; sig = ''; shownRound = -1;
     note('連線中…'); busy(true);
-    link = Net.guest(code, () => ({ t: 'join', token, name, v: Net.VERSION }), {
+    link = Net.guest(game.prefix, code, () => ({ t: 'join', token, name, v: Net.VERSION }), {
       message(m) { if (m.t === 'state') receive(m); },
       status(t) { status(t || ''); },
       end(why) { close(); open(code); note(why); if (/版本/.test(why)) navigator.serviceWorker?.getRegistration().then(r => r && r.update()).catch(() => {}); },
@@ -80,7 +79,7 @@ export function createOnline(g) {
     if (m.phase === 'play' && me && me.in) {
       if (!was || was.phase !== 'play' || shownRound !== m.round) {
         shownRound = m.round; sent = '';
-        g.play(MATCH[m.round], me.done ? BAGS : me.used);
+        g.play(m.round, me.done ? game.shots : me.used);
       } else if (sent && !me.done && sent !== `${m.round},${me.used},${me.down},${me.done}`) resend(me);
       strip();
     } else { if (was && was.phase === 'play') g.stop(); draw(); }
@@ -98,7 +97,7 @@ export function createOnline(g) {
     sent = k;
     mine = { t: 'p', round: S.round, used, down, done };
     link.send(mine);
-    if (done) g.message('等其他人丟完…');
+    if (done) g.message(game.waiting);
   }
 
   function clock() {
@@ -107,12 +106,12 @@ export function createOnline(g) {
     if (S.phase === 'play') { $('clock').textContent = `剩 ${s} 秒`; $('clock').classList.toggle('hurry', s <= 10); }
     if (S.phase === 'rest') $('turnBtn').textContent = `${s} 秒後開始第 ${S.round + 2} 回合`;
   }
-  // 牌子：丟的時候，上面一排看得到每個人掉了幾罐
+  // 牌子：比賽的時候，上面一排看得到每個人的成績
   function strip() {
     $('others').replaceChildren(...S.players.filter(p => p.in).map(p => {
-      const e = g.tag('span', '');
+      const e = tag('span', '');
       e.className = `${p === S.players[S.you] ? 'me' : ''}${p.done ? ' done' : ''}${p.online ? '' : ' off'}`;
-      e.append(g.tag('i', p.name), g.tag('b', p.down), g.tag('small', p.online ? (p.done ? '丟完' : `剩 ${BAGS - p.used} 袋`) : '斷線'));
+      e.append(tag('i', p.name), tag('b', p.down), tag('small', p.online ? (p.done ? '完成' : game.left(game.shots - p.used)) : '斷線'));
       return e;
     }));
   }
@@ -124,30 +123,30 @@ export function createOnline(g) {
     sig = k;
     if (m.phase === 'rest' || m.phase === 'over') {
       const over = m.phase === 'over', order = m.players.filter(p => p.in).sort((a, b) => b.score - a.score);
-      g.table(order.map(p => ({ place: order.findIndex(x => x.score === p.score) + 1, name: p.name + (p.online ? '' : '（斷線）'), gain: over ? '' : `+${p.gain}`, score: p.score, now: p === me })));
+      table(order.map(p => ({ place: order.findIndex(x => x.score === p.score) + 1, name: p.name + (p.online ? '' : '（斷線）'), gain: over ? '' : `+${p.gain}`, score: p.score, now: p === me })));
       $('turn').classList.toggle('end', over);
       const top = order.filter(p => p.score === order[0].score).map(p => p.name);
-      $('turnRound').textContent = over ? '三回合比完了' : `第 ${m.round + 1} 回合結束，共 ${MATCH.length} 回合`;
-      $('turnTitle').textContent = !over ? `下一回合：${MATCH[m.round + 1].name}` : top.length > 1 ? `${top.join('、')} 平手！` : `${top[0]} 贏了！`;
+      $('turnRound').textContent = over ? '比賽結束' : `第 ${m.round + 1} 回合結束，共 ${game.rounds.length} 回合`;
+      $('turnTitle').textContent = !over ? `下一回合：${game.rounds[m.round + 1].name}` : top.length > 1 ? `${top.join('、')} 平手！` : `${top[0]} 贏了！`;
       $('turnBtn').disabled = !over || !isHost;
       if (over) { $('turnBtn').textContent = isHost ? '再比一場' : '等房主再開一場'; $('turnBtn').onclick = () => link.send({ t: 'start' }); }
       $('turnHome').textContent = '離開房間';
       const fresh = $('turn').dataset.at !== `${m.phase}${m.round}`;
       $('turn').dataset.at = `${m.phase}${m.round}`;
       g.show('turn');
-      if (over && fresh) g.celebrate(LEVELS[(order[0].score + order.length) % LEVELS.length].prize);
+      if (over && fresh) g.champion();
       return;
     }
     // 大廳；比賽中途進來的人也先在這裡等
     $('turn').dataset.at = '';
     const n = m.players.filter(p => p.online).length, late = m.phase === 'play';
     $('roomTitle').textContent = room ? `房間 ${room}` : '正在開房間…';
-    $('roomPeople').replaceChildren(...m.players.map((p, i) => { const e = g.tag('span', p.name); if (i === m.you) e.className = 'me'; return e; }));
+    $('roomPeople').replaceChildren(...m.players.map((p, i) => { const e = tag('span', p.name); if (i === m.you) e.className = 'me'; return e; }));
     $('startBtn').hidden = !isHost;
     $('startBtn').disabled = n < 2;
     $('startBtn').textContent = n < 2 ? '等朋友加入' : `開始比賽（${n} 人）`;
     $('roomWait').hidden = isHost;
-    $('roomWait').textContent = late ? '這回合正在比，下一回合就輪到你一起丟' : '等房主按開始…';
+    $('roomWait').textContent = late ? game.late : '等房主按開始…';
     $('invite').hidden = !room || !isHost;
     if (room && isHost && $('qr').dataset.room !== String(room)) {
       const qr = window.qrcode(0, 'M');
@@ -161,7 +160,7 @@ export function createOnline(g) {
   async function share() {
     const url = inviteUrl();
     try {
-      if (navigator.share) await navigator.share({ title: '沙包丟罐子', text: `來比丟沙包，房號 ${room}`, url });
+      if (navigator.share) await navigator.share({ title: game.title, text: `${game.invite}，房號 ${room}`, url });
       else { await navigator.clipboard.writeText(url); status('連結複製好了，貼給朋友就可以'); }
     } catch {}
   }

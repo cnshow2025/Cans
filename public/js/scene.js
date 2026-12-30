@@ -127,7 +127,6 @@ function booth(scene, tent, shelf) {
 }
 
 export function createScene(canvas) {
-  const view = canvas;
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -215,16 +214,6 @@ export function createScene(canvas) {
       prize.size = size * (camera.aspect < 1 ? 1 : 0.75); prize.base = (camera.aspect < 1 ? 1.42 : 1.36) + up; prizeT = 0;
       prize.position.set(up && camera.aspect > 1 ? 1.05 : 0, prize.base, 2);   // 橫拿時名次表在中間，娃娃站旁邊
       scene.add(prize);
-    },
-    // 把一隻娃娃畫成小圖（獎品櫃用），背景透明
-    thumb(kind, target) {
-      const n = target.width, sc = new T.Scene(), cam = new T.PerspectiveCamera(26, 1, 0.1, 20), l = new T.DirectionalLight('#fff0d0', 2.4);
-      sc.environment = scene.environment; sc.environmentIntensity = 0.6;
-      l.position.set(1.5, 3, 4); sc.add(l, new T.HemisphereLight('#ffffff', '#6a4a5c', 0.8), makePlush(kind));
-      cam.position.set(0.5, 0.6, 4.1); cam.lookAt(0, 0.38, 0);
-      renderer.setPixelRatio(1); renderer.setSize(n, n, false); renderer.setClearColor(0, 0);
-      renderer.render(sc, cam);
-      target.getContext('2d').drawImage(view, 0, 0);
     },
     hidePrize() { if (prize) scene.remove(prize); prize = null; },
     confetti() {

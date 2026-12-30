@@ -120,12 +120,14 @@ export function createRollScene(canvas) {
     },
     pose(i) { balls[i].rotation.set(-0.8, 0, 0); },
     hide(i) { balls[i].visible = false; },
+    hidePrize() { party.hide(); },
     light(hole, inLine) { rings[hole].color.set('#ffd257'); rings[hole].emissive.set(inLine ? '#c98a10' : '#4a3000'); },
     bar(i) { bars[i].visible = true; blink = 1.4; },
     frame(dt) { if (blink > 0) { blink -= dt; glow.opacity = 0.55 + 0.4 * Math.cos(blink * 14); } party.frame(dt); },
     toScreen(x, y, z) { world(x, y, z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },
-    celebrate(kind, size, calm) {
-      const pos = new T.Vector3(0, camera.aspect < 1 ? 0.25 : 0.2, -1).unproject(camera).sub(camera.position).normalize().multiplyScalar(1.3).add(camera.position);
+    // match：比賽結束，中間要留給名次表
+    celebrate(kind, size, calm, match) {
+      const tall = camera.aspect < 1, pos = new T.Vector3(match && !tall ? 0.72 : 0, tall ? (match ? 0.62 : 0.25) : 0.2, -1).unproject(camera).sub(camera.position).normalize().multiplyScalar(1.3).add(camera.position);
       party.show(kind, { pos, size, face: camera.quaternion.clone() });
       if (!calm) party.confetti(pos, 0.45);
     },

@@ -1,9 +1,9 @@
-// 連線比賽的規則：在房主的手機裡跑。大家同時丟同一種罐子，三回合比總分
-export const MAX = 8, BAGS = 3, ROUND_MS = 60000, REST_MS = 6000;
-export const points = (down, total, used) => down + (down === total ? (BAGS - used) * 2 : 0);
+// 連線比賽的規則：在房主的手機裡跑。大家同時玩，幾回合比總分
+export const MAX = 8, REST_MS = 6000;
 
-// totals：每回合有幾罐；changed：狀態變了要通知大家
-export function createRoom({ totals, changed, now = Date.now, later = setTimeout, cancel = clearTimeout }) {
+// totals：每回合最多可以回報多少（罐數或分數）；shots：每回合出手幾次；roundMs：每回合最多多久
+// points(down, total, used)：怎麼算分；changed：狀態變了要通知大家
+export function createRoom({ totals, shots, roundMs, points, changed, now = Date.now, later = setTimeout, cancel = clearTimeout }) {
   const players = [];
   let phase = 'lobby', round = 0, until = 0, timer = null;
   const find = id => players.find(p => p.id === id);
@@ -13,7 +13,7 @@ export function createRoom({ totals, changed, now = Date.now, later = setTimeout
     for (let i = players.length - 1; i >= 0; i--) if (!players[i].online && !players[i].score) players.splice(i, 1);
     round = r; phase = 'play';
     for (const p of players) Object.assign(p, { in: p.online || p.in, used: 0, down: 0, done: false, gain: 0 });
-    wait(ROUND_MS, close);
+    wait(roundMs, close);
     changed();
   }
   function close() {   // 這一回合結束：算分，休息一下再開始下一回合
@@ -44,12 +44,12 @@ export function createRoom({ totals, changed, now = Date.now, later = setTimeout
     offline(id) { const p = find(id); if (!p) return; p.online = false; if (phase === 'lobby') players.splice(players.indexOf(p), 1); check(); changed(); },
     leave(id) { const p = find(id); if (!p) return; players.splice(players.indexOf(p), 1); check(); changed(); },
     start() { if (phase !== 'lobby' && phase !== 'over') return; if (players.filter(p => p.online).length < 2) return; for (const p of players) { p.score = 0; p.in = false; } begin(0); },
-    // 玩家回報：丟了幾個、掉了幾罐
+    // 玩家回報：出手幾次、打掉幾罐或得幾分
     progress(id, m) {
       const p = find(id);
       if (!p || !p.in || p.done || phase !== 'play' || m.round !== round) return;
       const int = (v, max) => (Number.isInteger(v) ? Math.max(0, Math.min(max, v)) : 0);
-      p.used = Math.max(p.used, int(m.used, BAGS));
+      p.used = Math.max(p.used, int(m.used, shots));
       p.down = Math.max(p.down, int(m.down, totals[round]));
       p.done = !!m.done && p.used > 0;
       check();

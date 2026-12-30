@@ -5,16 +5,16 @@ import { createScene } from './scene.js';
 import { LEVELS, MATCH } from './levels.js';
 import { PLUSH } from './plush.js';
 import { createOnline } from './online.js';
+import { createTurns } from './turns.js';
+import { $, store, tag, button, screens, addSheets, wireLeave, wireSound, invited } from './ui.js';
 import * as Snd from './sound.js';
 import { autoUpdate } from './pwa.js';
 
-const $ = id => document.getElementById(id);
-const store = { get(k) { try { return localStorage.getItem('cans-' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('cans-' + k, v); } catch {} } };
 const BAGS = 3;
 const calmMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let V, W, state = 'load', used = 0, down = 0, flyT = 0, waitT = 0, squash = 0, pts = [], finger = null, hold = { x: 0, y: 0 };
-let online = null;   // 手機連線比賽
-let level = LEVELS[0], levelNo = 0, match = null;   // match：輪流比賽；null 是自己闖關
+let online = null, turns = null;   // 手機連線比賽、輪流比賽
+let level = LEVELS[0], levelNo = 0;
 // 紀錄：每一關最少用幾個沙包清光（有清光就有娃娃）
 let best = {};
 try { best = JSON.parse(store.get('best')) || {}; } catch {}
@@ -23,13 +23,15 @@ const isOpen = i => i === 0 || !!best[i - 1] || !!best[i];
 const nextNo = () => { const i = LEVELS.findIndex((_, k) => !best[k]); return i < 0 ? 0 : i; };
 
 // ===== 畫面切換 =====
-const SCREENS = ['home', 'levels', 'cabinet', 'setup', 'turn', 'result', 'online', 'room', 'live', 'hud', 'bags', 'msg', 'gauge', 'hand'];
-function show(...ids) { for (const id of SCREENS) $(id).hidden = !ids.includes(id); }
-function button(html, fn) { const b = document.createElement('button'); b.append(...html); b.onclick = fn; return b; }
-const tag = (name, text) => { const e = document.createElement(name); e.textContent = text; return e; };
+addSheets({
+  matchText: '同一支手機輪流丟。一共三回合，每人每回合三個沙包，掉一罐得 1 分；全部清光，每剩一個沙包再加 2 分。',
+  onlineText: '每個人用自己的手機，大家同時丟。2 到 8 個人，三回合比總分。',
+});
+const show = screens('home', 'levels', 'setup', 'turn', 'result', 'online', 'room', 'live', 'hud', 'bags', 'msg', 'gauge', 'hand');
+const points = (n, total, bags) => n + (n === total ? (BAGS - bags) * 2 : 0);
 
 function goHome() {
-  match = null;
+  turns.stop();
   state = 'menu';
   V.hidePrize();
   build(LEVELS[nextNo()]);
@@ -49,41 +51,7 @@ function showLevels() {
   }));
   show('levels');
 }
-let drawn = false;
-function showCabinet() {
-  state = 'menu'; V.hidePrize(); V.bag.visible = false;
-  const got = LEVELS.filter((_, i) => best[i]).length;
-  $('cabinetNote').textContent = got === LEVELS.length ? '全部收集到了！' : `收集到 ${got} 隻，還有 ${LEVELS.length - got} 隻`;
-  if (!drawn) {
-    $('prizes').replaceChildren(...LEVELS.map((l, i) => {
-      const c = document.createElement('canvas');
-      c.width = c.height = 200;
-      V.thumb(l.prize, c);
-      return button([c, tag('span', ''), tag('small', '')], () => lookAt(i));
-    }));
-    V.resize();
-    drawn = true;
-  }
-  LEVELS.forEach((l, i) => {
-    const b = $('prizes').children[i];
-    b.disabled = !best[i];
-    b.children[1].textContent = best[i] ? PLUSH[l.prize].name : '？';
-    b.children[2].textContent = best[i] ? `${SIZE[best[i]]}隻` : `第 ${i + 1} 關`;
-  });
-  show('cabinet');
-}
-function lookAt(i) {   // 從獎品櫃拿一隻出來看
-  state = 'look';
-  V.cans.forEach(c => { c.visible = false; });
-  V.showPrize(SCALE[best[i]], LEVELS[i].prize);
-  $('resTitle').textContent = PLUSH[LEVELS[i].prize].name;
-  $('resText').textContent = `第 ${i + 1} 關「${LEVELS[i].name}」的獎品`;
-  $('nextBtn').hidden = $('againBtn').hidden = true;
-  $('backBtn').className = 'gold';
-  $('backBtn').textContent = '回獎品櫃';
-  $('backBtn').onclick = showCabinet;
-  show('result');
-}
+const cabinet = () => { location.href = 'cabinet.html'; };
 
 // ===== 一局 =====
 function build(l) {
@@ -99,7 +67,7 @@ function hud() {
   $('total').textContent = W.bodies.length;
   $('bags').replaceChildren(...Array.from({ length: BAGS }, (_, i) => { const e = document.createElement('i'); if (i >= BAGS - used) e.className = 'used'; return e; }));
 }
-function play(i) { match = null; levelNo = i; start(LEVELS[i]); }
+function play(i) { turns.stop(); levelNo = i; start(LEVELS[i]); }
 function start(l) {
   build(l);
   V.hidePrize();
@@ -114,7 +82,7 @@ function nextBag() {
   V.bag.visible = true;
   V.bag.quaternion.identity(); V.bag.rotation.set(-0.5, 0.35, 0.1);
   const fresh = !store.get('thrown');
-  message(used === 0 ? (fresh ? '按住沙包往前滑，放開' : online.on ? `${level.name}，開始丟！` : match ? `${match.names[match.who]}，換你丟` : `第 ${levelNo + 1} 關：${level.tip}`) : used === BAGS - 1 ? '最後一個沙包！' : `還剩 ${W.bodies.length - W.count()} 罐`);
+  message(used === 0 ? (fresh ? '按住沙包往前滑，放開' : online.on ? `${level.name}，開始丟！` : turns.on ? `${turns.name}，換你丟` : `第 ${levelNo + 1} 關：${level.tip}`) : used === BAGS - 1 ? '最後一個沙包！' : `還剩 ${W.bodies.length - W.count()} 罐`);
   $('hand').hidden = !(used === 0 && fresh);
 }
 function doThrow(x, power) {
@@ -128,6 +96,7 @@ function doThrow(x, power) {
   message('');
   hud();
   online.progress(used, down, false);
+  turns.touch();
   Snd.whoosh(power);
 }
 function celebrate(kind, scale, up = 0) {
@@ -143,7 +112,7 @@ function finish() {
   const all = W.bodies.length, won = down === all;
   state = 'end';
   if (online.on) { if (won) Snd.win(); $('gauge').hidden = true; online.progress(used, down, true); return; }
-  if (match) { matchScore(won); return; }
+  if (turns.on) { if (won) Snd.win(); turns.done(points(down, all, used), won ? '全部清光' : `掉了 ${down} 罐`); return; }
   if (won) {
     const first = !best[levelNo], bigger = !first && used < best[levelNo];
     if (first || bigger) { best[levelNo] = used; store.set('best', JSON.stringify(best)); }
@@ -159,82 +128,12 @@ function finish() {
   const last = levelNo === LEVELS.length - 1;
   $('nextBtn').hidden = false;
   $('nextBtn').textContent = !won ? '再丟一次' : last ? '看獎品櫃' : '下一關';
-  $('nextBtn').onclick = () => { Snd.wake(); if (!won) play(levelNo); else if (last) showCabinet(); else play(levelNo + 1); };
+  $('nextBtn').onclick = () => { Snd.wake(); if (!won) play(levelNo); else if (last) cabinet(); else play(levelNo + 1); };
   $('againBtn').hidden = !won;
   $('againBtn').onclick = () => { Snd.wake(); play(levelNo); };
-  $('backBtn').className = '';
-  $('backBtn').textContent = '選關卡';
   $('backBtn').onclick = showLevels;
   show('hud', 'result');
 }
-
-// ===== 輪流比賽 =====
-let people = Math.min(4, Math.max(2, Number(store.get('people')) || 2)), names = [];
-try { names = JSON.parse(store.get('names')) || []; } catch {}
-function showSetup() {
-  $('count').replaceChildren(...[2, 3, 4].map(n => {
-    const b = button([`${n} 人`], () => { keepNames(); people = n; store.set('people', n); showSetup(); });
-    b.setAttribute('aria-pressed', n === people);
-    return b;
-  }));
-  $('names').replaceChildren(...Array.from({ length: people }, (_, i) => {
-    const e = document.createElement('input');
-    e.maxLength = 6; e.placeholder = `玩家 ${i + 1}`; e.value = names[i] || ''; e.setAttribute('aria-label', `玩家 ${i + 1} 的名字`);
-    return e;
-  }));
-  show('setup');
-}
-function keepNames() { [...$('names').children].forEach((e, i) => { names[i] = e.value.trim(); }); store.set('names', JSON.stringify(names)); }
-function startMatch() {
-  keepNames();
-  match = { names: Array.from({ length: people }, (_, i) => names[i] || `玩家 ${i + 1}`), score: Array(people).fill(0), gain: Array(people).fill(null), round: 0, who: 0 };
-  showTurn();
-}
-function matchScore(won) {
-  const pts = down + (won ? (BAGS - used) * 2 : 0);
-  match.score[match.who] += pts;
-  match.gain[match.who] = pts;
-  if (won) Snd.win();
-  const said = `${match.names[match.who]}${won ? ' 全部清光' : ` 掉了 ${down} 罐`}，得 ${pts} 分`;
-  if (++match.who === people) { match.who = 0; match.round++; }
-  showTurn(said);
-}
-function showTurn(said = '') {
-  state = 'menu';
-  V.bag.visible = false;
-  const m = match, over = m.round === MATCH.length;
-  const order = m.names.map((_, i) => i);
-  if (over) order.sort((a, b) => m.score[b] - m.score[a]);
-  table(order.map(i => ({ place: over ? order.findIndex(x => m.score[x] === m.score[i]) + 1 : i + 1, name: m.names[i], gain: !over && m.gain[i] !== null ? `+${m.gain[i]}` : '', score: m.score[i], now: !over && i === m.who })));
-  $('turn').classList.toggle('end', over);
-  if (over) {
-    const top = order.filter(i => m.score[i] === m.score[order[0]]).map(i => m.names[i]);
-    $('turnRound').textContent = said;
-    $('turnTitle').textContent = top.length > 1 ? `${top.join('、')} 平手！` : `${top[0]} 贏了！`;
-    $('turnBtn').textContent = '再比一場';
-    $('turnBtn').onclick = () => { Snd.wake(); startAgain(); };
-    build(LEVELS[0]);
-    celebrate(LEVELS[Math.floor(Math.random() * LEVELS.length)].prize, 0.26, 0.33);
-  } else {
-    if (m.who === 0) m.gain.fill(null);
-    const l = MATCH[m.round];
-    $('turnRound').textContent = said || `第 ${m.round + 1} 回合，共 ${MATCH.length} 回合`;
-    $('turnTitle').textContent = `輪到 ${m.names[m.who]}`;
-    $('turnBtn').textContent = `第 ${m.round + 1} 回合：${l.name}`;
-    $('turnBtn').onclick = () => { Snd.wake(); start(l); };
-  }
-  show('turn');
-}
-function table(rows) {
-  $('table').replaceChildren(...rows.map(r => {
-    const li = document.createElement('li');
-    if (r.now) li.className = 'now';
-    li.append(tag('strong', r.place), tag('span', r.name), tag('em', r.gain), tag('b', `${r.score} 分`));
-    return li;
-  }));
-}
-function startAgain() { V.hidePrize(); used = 0; match.score.fill(0); match.gain.fill(null); match.round = match.who = 0; showTurn(); }
-const busyMatch = () => match && match.round < MATCH.length && (match.round || match.who || used);
 
 // ===== 手指 =====
 const view = $('view');
@@ -315,25 +214,13 @@ function tick(now) {
 }
 
 // ===== 開始 =====
-let sound = store.get('sound') !== 'off';
-function drawSound() { $('soundBtn').textContent = sound ? '聲音 開' : '聲音 關'; $('soundBtn').setAttribute('aria-pressed', sound); Snd.setOn(sound); }
-$('soundBtn').onclick = () => { sound = !sound; store.set('sound', sound ? 'on' : 'off'); drawSound(); Snd.wake(); };
+wireSound(Snd);
 $('playBtn').onclick = () => { Snd.wake(); play(nextNo()); };
 $('levelsBtn').onclick = showLevels;
-$('cabinetBtn').onclick = showCabinet;
-$('matchBtn').onclick = showSetup;
-$('goMatch').onclick = () => { Snd.wake(); used = 0; startMatch(); };
-function ask(text, stay) { $('askText').textContent = text; $('askNo').textContent = stay; $('ask').showModal(); }
-const askMatch = () => ask('比賽還沒結束，要離開嗎？分數不會保留。', '繼續比賽');
-const askRoom = () => ask(online.host ? '你是房主，離開後房間就會關掉。要離開嗎？' : '要離開房間嗎？', '留下來');
+$('cabinetBtn').onclick = cabinet;
+$('matchBtn').onclick = () => turns.setup();
 $('onlineBtn').onclick = () => { Snd.wake(); online.open(); };
-$('leaveBtn').onclick = () => { if (online.on) askRoom(); else if (busyMatch()) askMatch(); else if (match) showSetupAgain(); else showLevels(); };
-$('askNo').onclick = () => $('ask').close();
-$('askYes').onclick = () => { $('ask').close(); if (online.on) online.leave(); else goHome(); };
-document.querySelectorAll('.toHome').forEach(b => { b.onclick = () => { if (online.on) askRoom(); else if (b.id === 'turnHome' && busyMatch()) askMatch(); else goHome(); }; });
-function showSetupAgain() { match = null; state = 'menu'; V.bag.visible = false; showSetup(); }
 $('parkBtn').onclick = () => { location.href = './'; };
-drawSound();
 addEventListener('contextmenu', e => e.preventDefault());
 
 async function boot() {
@@ -347,27 +234,32 @@ async function boot() {
   }
   V.resize();
   addEventListener('resize', V.resize);
+  const champion = () => { build(LEVELS[0]); celebrate(LEVELS[Math.floor(Math.random() * LEVELS.length)].prize, 0.26, 0.33); };
+  const stop = () => { W.removeBag(); V.hidePrize(); V.bag.visible = false; state = 'menu'; if ($('ask').open) $('ask').close(); };
+  turns = createTurns({ show, rounds: MATCH, idle: stop, champion, wake: Snd.wake, play: i => start(MATCH[i]) });
   online = createOnline({
-    show, tag, store, message, table, home: goHome,
+    show, message, champion, stop, home: goHome,
     // 一回合開始。already：斷線重連回來時，之前已經丟過幾個
-    play(l, already = 0) {
-      match = null;
-      start(l);
+    play(i, already = 0) {
+      turns.stop();
+      start(MATCH[i]);
       show('hud', 'live', 'bags', 'msg');
       if (already) { used = already; if (used >= BAGS) { state = 'end'; V.bag.visible = false; message('等其他人丟完…'); } else nextBag(); }
       if (!store.get('thrown')) $('hand').hidden = false;
       hud();
     },
-    stop() { W.removeBag(); V.bag.visible = false; state = 'menu'; if ($('ask').open) $('ask').close(); },
-    celebrate(kind) { build(LEVELS[0]); celebrate(kind, 0.26, 0.33); },
+  }, {
+    prefix: 'cnshow-cans-', title: '沙包丟罐子', invite: '來比丟沙包', rounds: MATCH.map(l => ({ name: l.name, total: l.cans.length })), shots: BAGS, roundMs: 60000, points,
+    left: n => `剩 ${n} 袋`, waiting: '等其他人丟完…', late: '這回合正在比，下一回合就輪到你一起丟',
   });
+  wireLeave({ online, turns, home: goHome, menu: showLevels });
   goHome();
-  const code = new URLSearchParams(location.search).get('room');   // 掃 QR code 或點連結進來
-  if (code) { history.replaceState(null, '', location.pathname); online.open(/^[1-9]$/.test(code) ? code : ''); }
+  const code = invited();
+  if (code !== null) online.open(code);
   requestAnimationFrame(tick);
   $('loading').remove();
-  window.__cans = { doThrow, play, online, LEVELS, get match() { return match; }, get state() { return state; }, get down() { return down; }, get used() { return used; }, V, get W() { return W; } };   // 測試用
+  window.__cans = { doThrow, play, online, LEVELS, get match() { return turns.on; }, get state() { return state; }, get down() { return down; }, get used() { return used; }, V, get W() { return W; } };   // 測試用
 }
 boot();
 
-autoUpdate(() => state === 'menu' && !match && !online?.on);
+autoUpdate(() => state === 'menu' && !turns?.on && !online?.on);
