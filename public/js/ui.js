@@ -40,7 +40,7 @@ export function addSheets({ matchText, onlineText }) {
 <section id="turn" class="screen sheet" hidden>
   <p id="turnRound"></p>
   <h2 id="turnTitle"></h2>
-  <ol id="table"></ol>
+  <ol id="table" class="table"></ol>
   <button id="turnBtn" class="gold"></button>
   <button id="turnHome" class="toHome">回首頁</button>
 </section>

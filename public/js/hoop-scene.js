@@ -160,6 +160,11 @@ export function createHoopScene(canvas) {
     render() { renderer.render(scene, camera); },
     toScreen(x, y, z) { v.set(x, y, z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },
     confetti() { party.confetti(new T.Vector3(0, 1.9, 0.6), 1); },
+    // match：比賽結束，中間要留給名次表
+    prize(kind, size, match) {
+      const tall = camera.aspect < 1, pos = new T.Vector3(match && !tall ? 0.72 : 0, tall ? (match ? 0.62 : 0.3) : 0.25, -1).unproject(camera).sub(camera.position).normalize().multiplyScalar(1.6).add(camera.position);
+      party.show(kind, { pos, size, face: camera.quaternion.clone() });
+    },
     hidePrize() { party.hide(); },
   };
 }

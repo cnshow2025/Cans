@@ -52,3 +52,9 @@
 ## 測試與上線
 
 `npm test`；commit 之後執行 `sh scripts/deploy.sh`，會把 `public/` 推到 `gh-pages` 分支。
+
+## 投籃機的比賽、獎品和排行榜
+
+- 排行榜（`js/ranks.js`）存在各自的手機裡，最多 50 筆；自己玩的成績才會記進去。
+- 獎品照過關數給：小獎、中獎、大獎，三關全破又到 220 分給特大獎（`js/prizes.js`）。
+- 輪流比賽和手機連線比賽是兩回合，每回合 40 秒（`js/hoop-physics.js` 的 `MATCH`）。

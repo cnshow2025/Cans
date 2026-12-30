@@ -28,10 +28,23 @@
 <main id="home" class="screen" hidden>
   <div class="stack">
     <button id="playBtn" class="gold"><i class="ten">10</i>投 10 元，開始玩</button>
+    <button id="onlineBtn">手機連線比賽</button>
+    <button id="matchBtn">輪流比賽</button>
+    <button id="ranksBtn">排行榜</button>
+    <button id="cabinetBtn"></button>
     <button id="rulesBtn">玩法說明</button>
     <button id="parkBtn">回遊樂園</button>
   </div>
 </main>
+
+<section id="ranks" class="screen sheet" hidden>
+  <h2 id="rankTitle"></h2>
+  <p id="rankNote"></p>
+  <label id="whoRow" for="who">這次是誰投的？<input id="who" maxlength="6" placeholder="打上名字" autocomplete="off"></label>
+  <ol id="rankList" class="table"></ol>
+  <button id="rankAgain" class="gold">投 10 元，再來一場</button>
+  <button id="rankHome">回首頁</button>
+</section>
 
 <section id="result" hidden>
   <h2 id="resTitle"></h2>
@@ -44,10 +57,12 @@
 <dialog id="rules">
   <h2>怎麼玩</h2>
   <ul><li><b>進一球</b><span>2 分</span></li><li><b>最後 10 秒</b><span>3 分</span></li><li><b>空心球</b><span>加 1 分</span></li><li><b>連進第 3 球起</b><span>每球加 1 分</span></li></ul>
-  <p>分數一直累積，到 40、90、150 分就過關。不用等球落地，可以連續投。</p>
+  <p>分數一直累積，到 40、90、150 分就過關。過越多關，獎品越好；三關全破又超過 220 分得特大獎。</p>
   <button id="rulesOk" class="gold">知道了</button>
 </dialog>
 <div id="loading">機台開機中…</div>
+<script src="vendor/peerjs.min.js" defer></script>
+<script src="vendor/qrcode.js" defer></script>
 <script type="module" src="js/hoop.js"></script>
 </body>
 </html>

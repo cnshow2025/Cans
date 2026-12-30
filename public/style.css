@@ -77,11 +77,11 @@ h2 { font-size: 32px; }
 #count button[aria-pressed=true] { background: #fff6e3; color: #1b1633; }
 #names { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .sheet input { width: 100%; min-width: 0; height: 56px; padding: 0 14px; border: 0; border-radius: 14px; font-size: 20px; background: #fff6e3; color: #1b1633; -webkit-user-select: text; user-select: text; }
-#table { list-style: none; padding: 0; display: grid; gap: 6px; font-size: 20px; }
-#table li { display: grid; grid-template-columns: 2em minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 10px 16px; border-radius: 12px; background: #2a2349; text-align: left; }
-#table li.now { outline: 3px solid #ffd257; }
-#table span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#table em { font-style: normal; color: #ffd257; } #table b { min-width: 3.6em; text-align: right; font-variant-numeric: tabular-nums; }
+.table { list-style: none; padding: 0; display: grid; gap: 6px; font-size: 20px; }
+.table li { display: grid; grid-template-columns: 2em minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 10px 16px; border-radius: 12px; background: #2a2349; text-align: left; }
+.table li.now { outline: 3px solid #ffd257; }
+.table span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.table em { font-style: normal; color: #ffd257; } .table b { min-width: 3.6em; text-align: right; font-variant-numeric: tabular-nums; }
 #turnRound { color: #cfc6ea; } #turn.end #turnRound, #turn.end h2 { text-shadow: 0 2px 8px #000, 0 0 3px #000; }
 #turn.end { background: linear-gradient(#1b163300 30%, #1b1633f2 52%); } #turn.end > :first-child { margin-top: auto; } #turn.end > :last-child { margin-bottom: 0; }
 dialog { margin: auto; width: min(88vw, 380px); padding: 24px 20px; border: 0; border-radius: 20px; background: #2a2349; color: #fff6e3; font-size: 20px; text-align: center; }
@@ -95,15 +95,15 @@ dialog div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-to
   #home h1 { font-size: 40px; margin-bottom: 10px; } .stack { grid-template-columns: repeat(5, 1fr); width: min(100%, 760px); } .stack button { padding: 0 4px; } #parkBtn { grid-column: auto; } #invite { grid-template-columns: 130px 1fr; } #live { right: auto; justify-items: start; gap: 4px; } #others { display: grid; } #others:has(> :nth-child(4)) { grid-template-columns: auto auto; } #others small { display: none; } #turn.end { background: linear-gradient(#1b163340, #1b1633f2 70%); } #turn.end > * { width: min(62%, 560px); } .stack button { min-height: 50px; font-size: 18px; } .stack .gold { min-height: 56px; font-size: 22px; }
   #levelList, #prizes { grid-template-columns: repeat(5, 1fr); } #levelList button { min-height: 66px; padding: 6px 10px; } #resBtns button.gold:only-of-type { grid-column: 1 / -1; }
   .sheet { gap: 10px; } .sheet > * { width: min(100%, 700px); } .sheet button { min-height: 50px; } .sheet button.gold { min-height: 54px; font-size: 21px; } h2 { font-size: 26px; }
-  #names { grid-template-columns: repeat(4, 1fr); } #names input { height: 48px; } #table { grid-template-columns: 1fr 1fr; } #table li { padding: 6px 12px; font-size: 18px; }
+  #names { grid-template-columns: repeat(4, 1fr); } #names input { height: 48px; } .table { grid-template-columns: 1fr 1fr; } .table li { padding: 6px 12px; font-size: 18px; }
   #gauge div { height: 70px; }
 }
 @media (prefers-reduced-motion: reduce) { #result { animation: none; } #hand { animation-duration: 3.6s; } }
 /* 人多的時候排緊一點 */
-#table li { grid-template-columns: 1.3em minmax(0, 1fr) auto auto; } #table em:empty { display: none; }
+.table li { grid-template-columns: 1.3em minmax(0, 1fr) auto auto; } .table em:empty { display: none; }
 #live { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; } #others { display: contents; }
 #others:has(> :nth-child(5)) small { display: none; } #others:has(> :nth-child(5)) span { padding: 2px 9px; }
-#table:has(> :nth-child(6)) { gap: 4px; } #table:has(> :nth-child(6)) li { padding: 5px 14px; }
+.table:has(> :nth-child(6)) { gap: 4px; } .table:has(> :nth-child(6)) li { padding: 5px 14px; }
 @media (orientation: landscape) and (max-height: 520px) {
   #live { display: grid; } #others { display: grid; }
   #turn.end > * { width: min(72%, 600px); }

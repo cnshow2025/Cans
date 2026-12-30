@@ -122,3 +122,9 @@ export function createScore() {
 }
 // 方向幫一點點忙：投向籃框附近時，偏差縮小三成
 export const assist = (x, hx) => (Math.abs(x - hx) < 0.35 ? hx + (x - hx) * 0.7 : x);
+
+// 比賽：兩回合，每回合一樣長，第二回合籃框會動。theme：大螢幕和燈光用第幾關的顏色
+export const MATCH = [
+  { name: '固定籃框', time: 40, move: null, theme: 0 },
+  { name: '籃框會動', time: 40, move: { width: 0.17, time: 6 }, theme: 1 },
+];

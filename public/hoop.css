@@ -14,5 +14,11 @@ header button, #score { white-space: nowrap; }
 #gauge u { position: absolute; left: 0; right: 0; bottom: 27%; height: 8%; background: #5dff9b99; }
 dialog ul { list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 6px; } dialog li { display: flex; justify-content: space-between; padding: 8px 16px; border-radius: 12px; background: #3a3260; } dialog li span { color: #ffd257; font-weight: 700; } #rules p { font-size: 18px; } dialog button { width: 100%; margin-top: 16px; }
 #hand { bottom: auto; left: 0; top: 0; margin: -23px 0 0 -23px; }
-@media (orientation: landscape) and (max-height: 520px) { #msg { top: calc(76px + env(safe-area-inset-top)); left: 14px; right: auto; max-width: 32vw; } header #score { position: absolute; left: calc(110px + env(safe-area-inset-left)); } #count { font-size: 90px; top: 30dvh; } .stack { grid-template-columns: 1.6fr 1fr 1fr; } .stack .gold { grid-column: auto; min-height: 56px; } #parkBtn { grid-column: auto; } #resBtns { grid-template-columns: 1fr 1fr; } #resBtns #homeBtn { grid-column: auto; } .ten { width: 34px; height: 34px; font-size: 16px; } dialog li { padding: 3px 14px; } dialog ul { margin: 8px 0; } }
+@media (orientation: landscape) and (max-height: 520px) { #msg { top: calc(76px + env(safe-area-inset-top)); left: 14px; right: auto; max-width: 32vw; } header #score { position: absolute; left: calc(110px + env(safe-area-inset-left)); } #count { font-size: 90px; top: 30dvh; } .stack { grid-template-columns: repeat(6, 1fr); width: min(100%, 860px); } .stack button { font-size: 17px; } #whoRow { grid-template-columns: auto 1fr; } #rankList { grid-template-columns: 1fr 1fr; } #parkBtn { grid-column: auto; } #resBtns { grid-template-columns: 1fr 1fr; } #resBtns #homeBtn { grid-column: auto; } .ten { width: 34px; height: 34px; font-size: 16px; } dialog li { padding: 3px 14px; } dialog ul { margin: 8px 0; } }
 @media (prefers-reduced-motion: reduce) { #coin { animation-duration: .01s; } }
+#home { background: linear-gradient(#1b163300 42%, #1b1633d9 68%); }
+#clock { display: none; }   /* 連線比賽時看大螢幕上的倒數 */
+#score:not(.solo) span:first-of-type { display: none; }
+#whoRow { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; margin: 0; } #whoRow input { height: 52px; }
+#rankList { gap: 5px; } #rankList li { padding: 7px 14px; } #rankList li:first-child strong { color: #ffd257; } #rankList em { font-size: 14px; color: #cfc6ea; } #rankList .gap { margin-top: 12px; }
+#ranks { gap: 12px; }

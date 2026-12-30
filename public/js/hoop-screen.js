@@ -9,7 +9,7 @@ const LOOK = [['#1b0f6b', '#3d2be0', '#22e0ff'], ['#06405a', '#0c8f9c', '#6dff8a
 export function createScreen(every) {
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d'), tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = T.LinearFilter;
-  let s = { on: false, time: 45, score: 0, goal: 40, hot: false, stage: 0, streak: 0 }, wait = 0, t = 0, say = null;
+  let s = { on: false, time: 45, score: 0, goal: 40, hot: false, stage: 0, streak: 0, label: '過關分數', tag: '第 1 關' }, wait = 0, t = 0, say = null;
   const text = (str, x, y, size, fill, edge, font = FONT, tilt = 0, w = 0.16) => {
     g.save(); g.translate(x, y); g.rotate(tilt); g.font = `900 ${size}px ${font}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
     if (edge) { g.strokeStyle = edge; g.lineWidth = size * w; g.strokeText(str, 0, 0); }
@@ -43,11 +43,11 @@ export function createScreen(every) {
     } else {
       // 上面的計分列
       g.fillStyle = '#080418e8'; g.fillRect(0, 0, W, 178); g.fillStyle = pop; g.fillRect(0, 178, W, 6);
-      text('過關分數', 66, 24, 25, '#fff'); text(s.goal, 66, 78, 60, '#4dd8ff', null, NUM); text('目前分數', W - 66, 24, 25, '#fff'); text(s.score, W - 66, 78, 60, s.score >= s.goal ? '#ffe14a' : '#6dff9a', null, NUM);
+      text(s.label, 66, 24, 25, '#fff'); text(s.goal, 66, 78, 60, '#4dd8ff', null, NUM); text('目前分數', W - 66, 24, 25, '#fff'); text(s.score, W - 66, 78, 60, s.score >= s.goal ? '#ffe14a' : '#6dff9a', null, NUM);
       const sec = Math.floor(s.time), dec = String(Math.floor(s.time * 100) % 100).padStart(2, '0');
       text(sec, cx - 2, 78, 104, s.hot ? '#ff5a3c' : '#fff', '#2a0f6b', NUM, 0, 0.1); text(`.${dec}`, cx + 40, 146, 30, s.hot ? '#ff8a6a' : '#cfd4ff', null, NUM);
-      g.fillStyle = '#ffffff30'; g.fillRect(14, 124, 116, 14); g.fillStyle = s.score >= s.goal ? '#ffe14a' : '#6dff9a'; g.fillRect(14, 124, 116 * Math.min(1, s.score / s.goal), 14);
-      text(`第 ${s.stage + 1} 關`, W - 66, 134, 28, pop);
+      g.fillStyle = '#ffffff30'; g.fillRect(14, 124, 116, 14); g.fillStyle = s.score >= s.goal ? '#ffe14a' : '#6dff9a'; g.fillRect(14, 124, 116 * Math.min(1, s.score / Math.max(1, s.goal)), 14);
+      text(s.tag, W - 66, 134, 28, pop);
       if (s.hot) text('三分球時間', cx, H - 58, 60, '#fff', '#b01200', FONT, Math.sin(t * 8) * 0.03);
       else if (s.streak >= 2) { text(`${s.streak} 連進`, cx, H - 76, 62, '#fff', '#e0218a', FONT, -0.05); for (let i = 0; i < 8; i++) { g.fillStyle = i < s.streak ? pop : '#ffffff30'; g.fillRect(cx - 116 + i * 29, H - 30, 24, 14); } }
       else ball(cx, H - 78, 40, t * 2);

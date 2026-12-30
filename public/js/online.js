@@ -3,7 +3,7 @@ import * as Net from './net.js';
 import { createRoom } from './room.js';
 import { $, store, tag, table } from './ui.js';
 
-// g：攤位提供的功能 { show, play(第幾回合, 已經出手幾次), stop(), message, champion(), home }
+// g：攤位提供的功能 { show, play(第幾回合, 已經出手幾次, { left: 剩幾秒, down: 已經得幾分 }), stop(), message, champion(), home }
 // game：這個攤位的比賽 { prefix, title, invite, rounds: [{ name, total }], shots, roundMs, points, left(還剩幾次), waiting, late }
 export function createOnline(g, game) {
   let link = null, isHost = false, S = null, room = null, sig = '', endsAt = 0, ticking = null, sent = '', wake = null, shownRound = -1;
@@ -79,7 +79,7 @@ export function createOnline(g, game) {
     if (m.phase === 'play' && me && me.in) {
       if (!was || was.phase !== 'play' || shownRound !== m.round) {
         shownRound = m.round; sent = '';
-        g.play(m.round, me.done ? game.shots : me.used);
+        g.play(m.round, me.done ? game.shots : me.used, { left: m.left / 1000, down: me.down });
       } else if (sent && !me.done && sent !== `${m.round},${me.used},${me.down},${me.done}`) resend(me);
       strip();
     } else { if (was && was.phase === 'play') g.stop(); draw(); }
@@ -183,5 +183,7 @@ export function createOnline(g, game) {
   $('roomLeave').onclick = leave;
   $('roomInput').oninput = () => { $('roomInput').value = $('roomInput').value.replace(/[^1-9]/g, '').slice(-1); };
   $('onlineHome').onclick = () => { close(); g.home(); };
-  return { open, leave, progress, get on() { return !!link; }, get host() { return isHost; } };
+  return { open, leave, progress, get on() { return !!link; }, get host() { return isHost; },
+    // 這一回合其他人裡面最高的
+    get rival() { return S ? Math.max(0, ...S.players.filter((p, i) => p.in && i !== S.you).map(p => p.down)) : 0; } };
 }
