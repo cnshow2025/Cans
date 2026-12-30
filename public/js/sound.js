@@ -1,19 +1,23 @@
 // 音效：全部用程式合成，不用下載檔案
 let ctx = null, out = null, noise = null, on = true;
-export function setOn(v) { on = v; if (!v && tts) tts.cancel(); }
+// iPhone 開著靜音時，預設會連網頁的聲音一起關掉；改成 playback 就照樣有聲音（iOS 17 以上，其他手機沒有這個設定）
+function session() { try { if (navigator.audioSession) navigator.audioSession.type = on ? 'playback' : 'auto'; } catch {} }
+export function setOn(v) { on = v; session(); if (!v && tts) tts.cancel(); }
 export function wake() {
   if (!ctx) {
     const A = window.AudioContext || window.webkitAudioContext;
     if (!A) return;
-    ctx = new A();
+    session(); ctx = new A();
     out = ctx.createDynamicsCompressor();
     out.connect(ctx.destination);
     noise = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate);
     const d = noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
-  if (ctx.state !== 'running') ctx.resume();
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
 }
+// 來電、切換 App 會把聲音打斷；每次點畫面都確認一下還醒著
+for (const e of ['touchend', 'click']) addEventListener(e, wake, { passive: true });
 const ready = () => on && ctx && ctx.state === 'running';
 function tone(f, t, len, vol, type = 'sine', to = f) {
   const o = ctx.createOscillator(), g = ctx.createGain();
