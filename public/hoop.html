@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>夜市投籃機</title>
+<meta name="theme-color" content="#1b1633">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="hoop.css">
+</head>
+<body>
+<canvas id="view" aria-label="投籃機，在畫面上往前滑就會投球"></canvas>
+<header id="hud" hidden>
+  <button id="leaveBtn">離開</button>
+  <div id="score"><b id="pts">0</b><span>／<i id="goal">40</i> 分</span><b id="time">45</b><span>秒</span></div>
+  <button id="soundBtn" aria-pressed="true"></button>
+</header>
+<p id="msg" role="status" hidden></p>
+<div id="pops" aria-hidden="true"></div>
+<div id="gauge" hidden aria-hidden="true"><span>力道</span><div><i id="gaugeBar"></i><u></u></div></div>
+<div id="hand" hidden aria-hidden="true"></div>
+<div id="coin" hidden aria-hidden="true"><i>10</i></div>
+<div id="count" hidden aria-live="assertive"></div>
+
+<main id="home" class="screen" hidden>
+  <div class="stack">
+    <button id="playBtn" class="gold"><i class="ten">10</i>投 10 元，開始玩</button>
+    <button id="rulesBtn">玩法說明</button>
+    <button id="parkBtn">回遊樂園</button>
+  </div>
+</main>
+
+<section id="result" hidden>
+  <h2 id="resTitle"></h2>
+  <p id="resText"></p>
+  <div id="resBtns">
+    <button id="nextBtn" class="gold"></button>
+    <button id="homeBtn">回首頁</button>
+  </div>
+</section>
+<dialog id="rules">
+  <h2>怎麼玩</h2>
+  <ul><li><b>進一球</b><span>2 分</span></li><li><b>最後 10 秒</b><span>3 分</span></li><li><b>空心球</b><span>加 1 分</span></li><li><b>連進第 3 球起</b><span>每球加 1 分</span></li></ul>
+  <p>分數一直累積，到 40、90、150 分就過關。不用等球落地，可以連續投。</p>
+  <button id="rulesOk" class="gold">知道了</button>
+</dialog>
+<div id="loading">機台開機中…</div>
+<script type="module" src="js/hoop.js"></script>
+</body>
+</html>

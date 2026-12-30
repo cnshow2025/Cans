@@ -18,6 +18,8 @@
 - 十種玩具獎品，依連線數分小獎、中獎、大獎、特大獎
 - 手機連線比賽（2～8 人）和輪流比賽（2～4 人）：兩回合，第二回合分數加倍
 
+**夜市投籃機**（`hoop.html`）：投 10 元（遊戲裡的假錢），限時投籃，最後 10 秒是三分球，分數累積到標準就過關，一共三關。
+
 **獎品櫃**（`cabinet.html`）：全園共用，紀錄只存在這支手機。
 
 ## 檔案
@@ -25,6 +27,7 @@
 - `public/index.html`、`js/park.js`：園區入口
 - `public/js/roll-physics.js`：滾球的物理（自己寫的，不用 Rapier）；`TABLE`、`HOLE`、`SPEED` 可以調手感
 - `public/js/roll-scene.js`、`roll.js`：滾球檯的畫面和流程
+- `public/js/hoop-physics.js`、`hoop-scene.js`、`hoop.js`：投籃機；`STAGES` 是每一關的時間、過關分數和籃框移動，`POWER`、`ANGLE` 調手感
 - `public/js/ui.js`、`turns.js`、`online.js`、`room.js`、`net.js`：各攤位共用的比賽設定、輪流比賽、連線比賽
 - `public/js/prizes.js`、`toys.js`、`plush.js`、`cabinet.js`：獎品和獎品櫃
 - `public/js/party.js`：得獎的娃娃和彩帶；`pwa.js`：離線和自動更新

@@ -12,13 +12,17 @@ h1 { margin-bottom: auto; padding-top: 6px; font-size: clamp(42px, 13.5vw, 68px)
 .booth svg { width: min(100%, 170px); height: auto; } .booth b { font-size: clamp(20px, 5.8vw, 26px); line-height: 1.25; } .booth small { font-size: 15px; color: #6a5a7c; }
 /* 遮陽棚：直條紋，下緣是圓弧 */
 .awning { --w: 12.5%; position: absolute; left: -5px; right: -5px; top: -10px; height: 46px; border-radius: 10px 10px 0 0; background: repeating-linear-gradient(90deg, var(--a) 0 var(--w), #fff1d6 var(--w) 25%); -webkit-mask: linear-gradient(#000 0 0) top/100% 70% no-repeat, radial-gradient(50% 100% at 50% 0, #000 98%, #0000) 0 100%/12.5% 32% repeat-x; mask: linear-gradient(#000 0 0) top/100% 70% no-repeat, radial-gradient(50% 100% at 50% 0, #000 98%, #0000) 0 100%/12.5% 32% repeat-x; filter: drop-shadow(0 3px 2px #0004); }
-.red { --a: #d8432f; } .blue { --a: #1f7fa8; }
+.red { --a: #d8432f; } .blue { --a: #1f7fa8; } .purple { --a: #7a4bb8; }
+.wide { grid-column: 1 / -1; grid-template-columns: 1fr 1.2fr; column-gap: 14px; justify-items: start; text-align: left; } .wide svg { grid-row: 1 / 3; justify-self: end; width: min(100%, 130px); } .wide b { align-self: end; } .wide small { align-self: start; } .wide .awning { --w: 6.25%; background: repeating-linear-gradient(90deg, var(--a) 0 var(--w), #fff1d6 var(--w) 12.5%); -webkit-mask-size: 100% 70%, 6.25% 32%; mask-size: 100% 70%, 6.25% 32%; }
+#booths { row-gap: 22px; }
 #gate { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: min(100%, 620px); }
 button, #gate a { display: grid; place-items: center; text-decoration: none; font: inherit; font-size: 20px; font-weight: 700; color: #fff6e3; border: 0; border-radius: 16px; background: #453c70; min-height: 58px; padding: 0 8px; }
 #gate a { background: #ffd257; color: #2c1b00; }
 @media (orientation: landscape) and (max-height: 520px) {
   #sky { height: 100dvh; } main { gap: 10px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); } h1 { font-size: clamp(30px, 11dvh, 46px); }
   .booth { grid-template-columns: auto 1fr; column-gap: 12px; padding: 42px 14px 10px; text-align: left; justify-items: start; align-items: center; } .booth svg { width: clamp(80px, 26dvh, 120px); grid-row: 1 / 3; } .booth b { align-self: end; } .booth small { align-self: start; }
+  #booths { grid-template-columns: repeat(3, 1fr); width: min(100%, 860px); } #gate { width: min(100%, 860px); } .wide { grid-column: auto; grid-template-columns: auto 1fr; } .wide .awning { --w: 12.5%; background: repeating-linear-gradient(90deg, var(--a) 0 var(--w), #fff1d6 var(--w) 25%); -webkit-mask-size: 100% 70%, 12.5% 32%; mask-size: 100% 70%, 12.5% 32%; } .booth svg, .wide svg { width: clamp(56px, 20dvh, 100px); justify-self: start; } .booth { padding-left: 10px; padding-right: 8px; column-gap: 8px; } .booth b { font-size: 20px; }
   button, #gate a { min-height: 46px; font-size: 18px; }
 }
 @media (prefers-reduced-motion: reduce) { #wheel, .car { animation: none; } }
+@media (max-width: 370px) { #gate a, button { font-size: 17px; white-space: nowrap; } }

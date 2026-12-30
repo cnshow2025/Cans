@@ -69,3 +69,12 @@ export function rim(force) { if (!ready()) return; const t = ctx.currentTime, v 
 export function clack(force) { if (!ready()) return; const t = ctx.currentTime, v = Math.min(0.5, 0.3 * force); tone(1900, t, 0.04, v, 'sine', 1500); hiss(t, 0.015, v, 'highpass', 4000); }
 export function drop(n) { if (!ready()) return; const t = ctx.currentTime; tone(170, t, 0.16, 0.5, 'sine', 80); tone(440 * 2 ** ([0, 2, 4, 5, 7, 9, 11, 12, 14][n] / 12), t + 0.05, 0.3, 0.16, 'triangle'); }
 export function line() { if (!ready()) return; const t = ctx.currentTime; [784, 988, 1175, 1568].forEach((f, i) => tone(f, t + 0.12 + i * 0.07, 0.3, 0.15, 'triangle')); }
+
+// ===== 投籃機 =====
+export function ring(force) { if (!ready()) return; const t = ctx.currentTime, v = Math.min(0.3, 0.07 * force); for (const [f, a, l] of [[410, 1, .28], [1090, .6, .2], [1760, .35, .12]]) tone(f, t, l, v * a, 'triangle'); }
+export function board(force) { if (!ready()) return; const t = ctx.currentTime, v = Math.min(0.5, 0.1 * force); tone(210, t, 0.12, v, 'triangle', 130); hiss(t, 0.04, v * 0.7, 'bandpass', 900); }
+export function bounce(force) { if (!ready()) return; const t = ctx.currentTime, v = Math.min(0.35, 0.07 * force); tone(130, t, 0.1, v, 'sine', 70); }
+export function swish(clean, n) { if (!ready()) return; const t = ctx.currentTime; hiss(t, 0.28, 0.32, 'bandpass', 2600, 900); const f = 523 * 2 ** (Math.min(n, 12) / 12); tone(f, t + 0.05, 0.2, 0.15, 'triangle'); if (clean) tone(f * 1.5, t + 0.12, 0.3, 0.15, 'triangle'); }
+export function coin() { if (!ready()) return; const t = ctx.currentTime; for (const [f, d] of [[2093, 0], [2637, 0.09]]) { tone(f, t + d, 0.25, 0.16, 'triangle'); tone(f * 2.4, t + d, 0.1, 0.05); } for (let i = 0; i < 4; i++) hiss(t + 0.45 + i * 0.07, 0.03, 0.14, 'highpass', 3500); }
+export function beep(high) { if (ready()) tone(high ? 1320 : 880, ctx.currentTime, high ? 0.4 : 0.13, 0.14, 'square'); }
+export function buzzer() { if (!ready()) return; const t = ctx.currentTime; tone(196, t, 0.8, 0.2, 'sawtooth'); tone(233, t, 0.8, 0.14, 'square'); }
