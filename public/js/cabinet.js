@@ -3,7 +3,7 @@ import * as T from '../vendor/three.js';
 import { allPrizes } from './prizes.js';
 import { makePrize, nameOf } from './toys.js';
 import { $, tag, button } from './ui.js';
-import { autoUpdate } from './pwa.js';
+import { autoUpdate, goTo, onBack } from './pwa.js';
 
 const view = $('view'), data = allPrizes();
 let turn = 0, toy = null, drag = null, running = false, last = 0;
@@ -59,6 +59,7 @@ function boot() {
 view.addEventListener('pointerdown', e => { drag = { id: e.pointerId, x: e.clientX }; });
 addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) { turn += (e.clientX - drag.x) * 0.012; drag.x = e.clientX; } });
 for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { drag = null; });
-$('back').onclick = () => { if (document.referrer.startsWith(location.origin) && history.length > 1) history.back(); else location.href = './'; };
+const from = /\/(cans|roll|hoop)\.html/.exec(document.referrer), back = () => goTo(from && document.referrer.startsWith(location.origin) ? `${from[1]}.html` : './');   // 從哪個攤位來，就回哪個攤位
+$('back').onclick = back; onBack(back);
 try { boot(); $('loading').remove(); } catch (e) { console.error(e); $('loading').textContent = '這支手機的瀏覽器開不了 3D 畫面，請更新 Chrome 或 Safari 後再試一次。'; }
 autoUpdate(() => !running);

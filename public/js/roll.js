@@ -3,7 +3,7 @@ import * as P from './roll-physics.js';
 import { createRollScene, COLORS } from './roll-scene.js';
 import { readSwipe } from './swipe.js';
 import * as Snd from './sound.js';
-import { autoUpdate } from './pwa.js';
+import { autoUpdate, goTo, onBack } from './pwa.js';
 
 import { createOnline } from './online.js';
 import { createTurns } from './turns.js';
@@ -160,14 +160,15 @@ function tick(now) {
 }
 
 wireSound(Snd);
-const cabinet = () => { location.href = 'cabinet.html'; };
+const cabinet = () => { goTo('cabinet.html'); };
 $('playBtn').onclick = $('againBtn').onclick = () => { Snd.wake(); play(); };
 $('onlineBtn').onclick = () => { Snd.wake(); online.open(); };
 $('matchBtn').onclick = () => turns.setup();
 $('cabinetBtn').onclick = $('seeBtn').onclick = cabinet;
 $('homeBtn').onclick = leave;
 $('ranksBtn').onclick = () => showRanks();
-$('parkBtn').onclick = () => { location.href = './'; };
+$('parkBtn').onclick = () => { goTo('./'); };
+onBack(() => goTo('./'));
 $('rulesBtn').onclick = () => $('rules').showModal();
 $('rulesOk').onclick = () => $('rules').close();
 addEventListener('contextmenu', e => e.preventDefault());

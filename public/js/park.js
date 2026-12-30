@@ -1,6 +1,6 @@
 // 園區入口：畫摩天輪、顯示各攤位的紀錄
 import { allPrizes } from './prizes.js';
-import { autoUpdate } from './pwa.js';
+import { autoUpdate, goTo } from './pwa.js';
 
 const $ = id => document.getElementById(id);
 const get = k => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -24,6 +24,8 @@ const best = Number(get('roll-best'));
 if (get('roll-best') !== null) $('rollBest').textContent = best >= 10 ? `最佳：連 ${Math.floor(best / 10)} 條線` : `最佳：留住 ${best} 顆`;
 
 if (Number(get('hoop-best'))) $('hoopBest').textContent = `最高 ${get('hoop-best')} 分${Number(get('hoop-stage')) ? `，過了 ${get('hoop-stage')} 關` : ''}`;
+
+document.querySelectorAll('a[href]').forEach(a => { a.onclick = e => { e.preventDefault(); goTo(a.getAttribute('href')); }; });
 
 // 結束遊戲：瀏覽器不一定准網頁關掉自己，關不掉就說明怎麼關
 $('quitBtn').onclick = async () => {

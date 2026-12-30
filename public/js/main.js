@@ -9,7 +9,7 @@ import { createTurns } from './turns.js';
 import { $, store, tag, button, screens, addSheets, wireLeave, wireSound, invited } from './ui.js';
 import { createBoard } from './board.js';
 import * as Snd from './sound.js';
-import { autoUpdate } from './pwa.js';
+import { autoUpdate, goTo, onBack } from './pwa.js';
 
 const BAGS = 3;
 const calmMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -68,7 +68,7 @@ function showLevels() {
   $('levelsHome').textContent = n ? '不玩了，看排行榜' : '回首頁';
   show('levels');
 }
-const cabinet = () => { location.href = 'cabinet.html'; };
+const cabinet = () => { goTo('cabinet.html'); };
 
 // ===== 一局 =====
 function build(l) {
@@ -242,7 +242,8 @@ addEventListener('pagehide', endRun);   // 直接按手機的返回鍵離開，�
 $('cabinetBtn').onclick = cabinet;
 $('matchBtn').onclick = () => turns.setup();
 $('onlineBtn').onclick = () => { Snd.wake(); online.open(); };
-$('parkBtn').onclick = () => { location.href = './'; };
+$('parkBtn').onclick = () => { goTo('./'); };
+onBack(() => goTo('./'));
 addEventListener('contextmenu', e => e.preventDefault());
 
 async function boot() {
