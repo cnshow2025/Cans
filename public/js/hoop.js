@@ -136,7 +136,7 @@ function physics(dt) {
     for (const e of W.step()) {
       if (e.kind === 'score') {
         const hot = left <= P.HOT, n = score.make(hot, e.clean);
-        makes++; pop(`+${n}`, hot); V.say(hot ? '三分！' : e.clean ? '空心！' : '進！', hot ? '#ff3b1f' : e.clean ? '#e0218a' : '#ff8a00'); V.swish(); Snd.swish(e.clean, score.streak); if (hot || e.clean) Snd.shoutThree(); buzz(25); board(); report(false);
+        makes++; pop(`+${n}`, hot); V.say(hot || e.clean ? '三分球！' : '進！', hot || e.clean ? '#ff3b1f' : '#ff8a00'); V.swish(); Snd.swish(e.clean, score.streak); if (hot || e.clean) Snd.shoutThree(); buzz(25); board(); report(false);
       } else if (e.kind === 'miss') { score.miss(); board(); }
       else loud[e.kind] = Math.max(loud[e.kind] || 0, e.force);
     }

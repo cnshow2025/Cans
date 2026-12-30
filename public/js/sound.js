@@ -96,7 +96,7 @@ export function shoutThree() {
   const t = Math.max(ctx.currentTime, until);
   if (t - ctx.currentTime > 0.9) return;   // 前面已經排了一聲就不再加，才不會越喊越慢
   const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = three; g.gain.value = 1.1;
-  s.connect(g).connect(out); s.start(t); until = t + three.duration - 0.35;   // 回音可以疊到下一聲
+  s.connect(g).connect(out); s.start(t); until = t + three.duration;
 }
 // 投籃時的節奏：自己編的 16 拍循環。mode：null 停、'play'、'hot'（更快）
 let beat = null, step = 0, next = 0;
