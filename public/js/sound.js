@@ -1,6 +1,6 @@
 // 音效：全部用程式合成，不用下載檔案
 let ctx = null, out = null, noise = null, on = true;
-export function setOn(v) { on = v; }
+export function setOn(v) { on = v; if (!v && tts) tts.cancel(); }
 export function wake() {
   if (!ctx) {
     const A = window.AudioContext || window.webkitAudioContext;
@@ -78,6 +78,19 @@ export function swish(clean, n) { if (!ready()) return; const t = ctx.currentTim
 export function coin() { if (!ready()) return; const t = ctx.currentTime; for (const [f, d] of [[2093, 0], [2637, 0.09]]) { tone(f, t + d, 0.25, 0.16, 'triangle'); tone(f * 2.4, t + d, 0.1, 0.05); } for (let i = 0; i < 4; i++) hiss(t + 0.45 + i * 0.07, 0.03, 0.14, 'highpass', 3500); }
 export function beep(high) { if (ready()) tone(high ? 1320 : 880, ctx.currentTime, high ? 0.4 : 0.13, 0.14, 'square'); }
 export function buzzer() { if (!ready()) return; const t = ctx.currentTime; tone(196, t, 0.8, 0.2, 'sawtooth'); tone(233, t, 0.8, 0.14, 'square'); }
+// 中文喊話：用手機內建的語音，不用下載檔案
+const tts = window.speechSynthesis;
+const talking = () => !!tts && tts.speaking;
+const chinese = () => { const all = tts.getVoices().map(v => [v, v.lang.replace('_', '-').toLowerCase()]); return (all.find(([, l]) => l.startsWith('zh-tw')) || all.find(([, l]) => l.startsWith('cmn') || l.startsWith('zh-cn')) || all.find(([, l]) => l.startsWith('zh')) || [null])[0]; };
+export function shout(text, vol = 1) {
+  if (!on || !tts || tts.pending) return;   // 上一句還在排隊就不再加，才不會越喊越慢
+  const u = new SpeechSynthesisUtterance(text), v = chinese();
+  u.lang = v ? v.lang : 'zh-TW'; if (v) u.voice = v;
+  u.rate = 1.25; u.pitch = 1.3; u.volume = vol; tts.speak(u);
+}
+// 先無聲講一次，讓手機把語音準備好，第一球才不會慢半拍
+let warmed = false;
+export function warmVoice() { if (!warmed && on && tts) { warmed = true; shout('好', 0); } }
 // 投籃時的節奏：自己編的 16 拍循環。mode：null 停、'play'、'hot'（更快）
 let beat = null, step = 0, next = 0;
 export function music(mode) {
@@ -90,12 +103,12 @@ export function music(mode) {
     if (!ready() || document.hidden) { next = 0; return; }
     if (next < ctx.currentTime) next = ctx.currentTime + 0.05;
     while (next < ctx.currentTime + 0.25) {
-      const t = next, i = step % 16, bar = Math.floor(step / 16) % 4;
-      if (i % 4 === 0) tone(120, t, 0.14, 0.26, 'sine', 42);
-      if (i % 8 === 4) hiss(t, 0.11, 0.12, 'bandpass', 1800);
-      if (i % 2) hiss(t, 0.03, 0.035, 'highpass', 7000);
-      tone(f(bass[i] + (bar === 3 ? -2 : 0)), t, 0.13, 0.085, 'sawtooth');
-      if (bar % 2 && lead[i] !== null) tone(f(lead[i] + (bar === 3 ? -2 : 0)) * 2, t, 0.12, 0.03, 'square');
+      const t = next, q = talking() ? 0.4 : 1, i = step % 16, bar = Math.floor(step / 16) % 4;
+      if (i % 4 === 0) tone(120, t, 0.14, 0.26 * q, 'sine', 42);
+      if (i % 8 === 4) hiss(t, 0.11, 0.12 * q, 'bandpass', 1800);
+      if (i % 2) hiss(t, 0.03, 0.035 * q, 'highpass', 7000);
+      tone(f(bass[i] + (bar === 3 ? -2 : 0)), t, 0.13, 0.085 * q, 'sawtooth');
+      if (bar % 2 && lead[i] !== null) tone(f(lead[i] + (bar === 3 ? -2 : 0)) * 2, t, 0.12, 0.03 * q, 'square');
       next += 60 / (beat.mode === 'hot' ? 164 : 132) / 4; step++;
     }
   }, 60) };
