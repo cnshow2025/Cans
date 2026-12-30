@@ -44,14 +44,14 @@ function goHome() {
 }
 // 投幣 → 開第一關
 function insert() {
-  Snd.wake(); Snd.warmVoice(); turns.stop(); stop(); run = { cleared: 0, done: null };
+  Snd.wake(); Snd.loadVoice(); turns.stop(); stop(); run = { cleared: 0, done: null };
   state = 'coin'; wait = 1.15;
   show('hud', 'coin'); $('coin').getAnimations().forEach(a => { a.cancel(); a.play(); }); setTimeout(Snd.coin, 650); board();
 }
 // s：這一關或這一回合；i：第幾個
 function begin(s, i) {
   no = i; stage = s; left = s.time; shots = makes = 0; W = P.createHoop(s.move);
-  Snd.warmVoice(); state = 'count'; wait = 2.4; lastBeep = 99; finger = null; hold = { x: 0, y: 0 }; V.hidePrize();
+  Snd.loadVoice(); state = 'count'; wait = 2.4; lastBeep = 99; finger = null; hold = { x: 0, y: 0 }; V.hidePrize();
   show('hud', 'msg', 'count', ...(online.on ? ['live'] : []));
   message(run ? `${s.name}：${s.tip}` : turns.on ? `${turns.name}，準備投籃` : s.name, 9); board();
 }
@@ -136,7 +136,7 @@ function physics(dt) {
     for (const e of W.step()) {
       if (e.kind === 'score') {
         const hot = left <= P.HOT, n = score.make(hot, e.clean);
-        makes++; pop(`+${n}`, hot); V.say(hot ? '三分！' : e.clean ? '空心！' : '進！', hot ? '#ff3b1f' : e.clean ? '#e0218a' : '#ff8a00'); V.swish(); Snd.swish(e.clean, score.streak); if (hot) Snd.shout('三分球！'); buzz(25); board(); report(false);
+        makes++; pop(`+${n}`, hot); V.say(hot ? '三分！' : e.clean ? '空心！' : '進！', hot ? '#ff3b1f' : e.clean ? '#e0218a' : '#ff8a00'); V.swish(); Snd.swish(e.clean, score.streak); if (hot) Snd.shoutThree(); buzz(25); board(); report(false);
       } else if (e.kind === 'miss') { score.miss(); board(); }
       else loud[e.kind] = Math.max(loud[e.kind] || 0, e.force);
     }
