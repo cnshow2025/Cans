@@ -2,7 +2,7 @@
 let ctx = null, out = null, noise = null, on = true;
 // iPhone 開著靜音時，預設會連網頁的聲音一起關掉；改成 playback 就照樣有聲音（iOS 17 以上，其他手機沒有這個設定）
 function session() { try { if (navigator.audioSession) navigator.audioSession.type = on ? 'playback' : 'auto'; } catch {} }
-export function setOn(v) { on = v; session(); }
+export function setOn(v) { on = v; session(); if (!v && tts) tts.cancel(); }
 export function wake() {
   if (!ctx) {
     const A = window.AudioContext || window.webkitAudioContext;
@@ -82,22 +82,19 @@ export function swish(clean, n) { if (!ready()) return; const t = ctx.currentTim
 export function coin() { if (!ready()) return; const t = ctx.currentTime; for (const [f, d] of [[2093, 0], [2637, 0.09]]) { tone(f, t + d, 0.25, 0.16, 'triangle'); tone(f * 2.4, t + d, 0.1, 0.05); } for (let i = 0; i < 4; i++) hiss(t + 0.45 + i * 0.07, 0.03, 0.14, 'highpass', 3500); }
 export function beep(high) { if (ready()) tone(high ? 1320 : 880, ctx.currentTime, high ? 0.4 : 0.13, 0.14, 'square'); }
 export function buzzer() { if (!ready()) return; const t = ctx.currentTime; tone(196, t, 0.8, 0.2, 'sawtooth'); tone(233, t, 0.8, 0.14, 'square'); }
-// 喊「三分球！」：錄好的一段聲音，每支手機都一樣（內建語音在 iPhone 上常常不出聲）
-let three = null, asked = false, until = 0;   // until：這一聲喊到什麼時候
-const talking = () => until > ctx.currentTime;
-export async function loadVoice() {
-  if (asked || !ctx) return;
-  asked = true;
-  try { three = await ctx.decodeAudioData(await (await fetch('voice/three.mp3')).arrayBuffer()); } catch { asked = false; }
+// 中文喊話：用手機內建的語音，不用下載檔案
+const tts = window.speechSynthesis;
+const talking = () => !!tts && tts.speaking;
+const chinese = () => { const all = tts.getVoices().map(v => [v, v.lang.replace('_', '-').toLowerCase()]); return (all.find(([, l]) => l.startsWith('zh-tw')) || all.find(([, l]) => l.startsWith('cmn') || l.startsWith('zh-cn')) || all.find(([, l]) => l.startsWith('zh')) || [null])[0]; };
+export function shout(text, vol = 1) {
+  if (!on || !tts || tts.pending) return;   // 上一句還在排隊就不再加，才不會越喊越慢
+  const u = new SpeechSynthesisUtterance(text), v = chinese();
+  u.lang = v ? v.lang : 'zh-TW'; if (v) u.voice = v;
+  u.rate = 1.25; u.pitch = 1.3; u.volume = vol; tts.speak(u);
 }
-export function shoutThree() {
-  if (!ready()) return;
-  if (!three) { loadVoice(); return; }
-  const t = Math.max(ctx.currentTime, until);
-  if (t - ctx.currentTime > 0.9) return;   // 前面已經排了一聲就不再加，才不會越喊越慢
-  const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = three; g.gain.value = 1.1;
-  s.connect(g).connect(out); s.start(t); until = t + three.duration;
-}
+// 先無聲講一次，讓手機把語音準備好，第一球才不會慢半拍
+let warmed = false;
+export function warmVoice() { if (!warmed && on && tts) { warmed = true; shout('好', 0); } }
 // 投籃時的節奏：自己編的 16 拍循環。mode：null 停、'play'、'hot'（更快）
 let beat = null, step = 0, next = 0;
 export function music(mode) {
