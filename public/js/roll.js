@@ -9,6 +9,7 @@ import { createOnline } from './online.js';
 import { createTurns } from './turns.js';
 import { TIERS, ROLL, tierOf, winRoll, rollGot } from './prizes.js';
 import { nameOf } from './toys.js';
+import { createBoard } from './board.js';
 import { $, addSheets, screens, wireLeave, wireSound, invited } from './ui.js';
 
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
@@ -17,7 +18,12 @@ let V, G, state = 'load', no = 0, startX = 0, pts = [], finger = null, wait = 0,
 
 const RULE = '留住一顆球 1 分，連成一條線再加 3 分，九個洞全滿再加 5 分。第二回合分數加倍。';
 addSheets({ matchText: `同一支手機輪流滾。一共兩回合，每人每回合九顆球。${RULE}`, onlineText: `每個人用自己的手機，大家同時滾。2 到 8 個人，兩回合。${RULE}` });
-const show = screens('home', 'setup', 'turn', 'result', 'online', 'room', 'live', 'hud', 'balls', 'msg', 'gauge', 'hand');
+const ladder = createBoard({ key: 'roll-ranks', who: '這次是誰滾的？', again: '再玩一局', empty: '還沒有成績，滾一局試試看', detail: e => e.lines && `${e.lines} 條線`, onAgain: () => { Snd.wake(); play(); }, onHome: () => goHome() });
+const show = screens('home', 'ranks', 'setup', 'turn', 'result', 'online', 'room', 'live', 'hud', 'balls', 'msg', 'gauge', 'hand');
+if (!ladder.ranks.list.length && Number(store.get('roll-best'))) {   // 還沒有排行榜時的最好成績
+  const b = Number(store.get('roll-best')), l = Math.floor(b / 10), n = b % 10; ladder.add(n + l * 3 + (n === 9 ? 5 : 0), { lines: l });
+}
+let run = null;   // 自己玩的這一局：{ rank: 記進排行榜的那一筆, extra: 得到什麼獎 }
 let online = null, turns = null, times = 1;   // times：這一回合的分數倍數
 const points = () => P.scoreOf(G.held) * times;
 
@@ -39,11 +45,16 @@ function stop() {   // 回到選單：檯子留著當背景
   for (const d of ['ask', 'rules']) if ($(d).open) $(d).close();
 }
 function goHome() {
-  turns.stop(); stop();
+  turns.stop(); run = null; stop();
   $('cabinetBtn').textContent = `獎品櫃 ${Object.keys(rollGot()).length}／${ROLL.flat().length}`;
   show('home');
 }
-function play() { turns.stop(); times = 1; start(); }
+function play() { turns.stop(); times = 1; run = { rank: undefined, extra: '' }; start(); }
+// 這一局記進排行榜，只記一次
+function endRun() { if (run && run.rank === undefined) run.rank = ladder.add(points(), { lines }); }
+function showRanks(r = null) { stop(); ladder.fill(r && r.rank, r ? r.extra : ''); show('ranks'); $('ranks').scrollTop = 0; }
+// 離開的時候看看排第幾名
+function leave() { endRun(); if (run && run.rank) showRanks(run); else goHome(); }
 function ready() {
   state = 'ready'; startX = 0;
   V.pose(no); put();
@@ -85,13 +96,17 @@ function finish() {
   if (online.on) { $('gauge').hidden = true; if (tier) Snd.win(); online.progress(P.BALL.count, points(), true); return; }
   if (turns.on) { if (tier) Snd.win(); turns.done(points(), lines ? `連成 ${lines} 條線，留住 ${n} 顆` : `留住 ${n} 顆`); return; }
   const best = store.get('roll-best') === null ? -1 : Number(store.get('roll-best')), value = lines * 10 + n;
+  endRun();
   if (tier) {
     rollGot();   // 先補以前該得的，再發這一次的
     const p = winRoll(tier);
     $('resTitle').textContent = `${TIERS[tier]}！${nameOf(p.kind)}`;
     $('resText').textContent = `${tier === 4 ? '九個洞全部滾滿了' : `連成 ${lines} 條線，留住 ${n} 顆球`}${p.count > 1 ? `，這是第 ${p.count} 個` : '，放進獎品櫃了'}`;
+    run.extra = `得到${TIERS[tier]}：${nameOf(p.kind)}`;
     V.celebrate(p.kind, [0, 0.12, 0.135, 0.155, 0.18][tier], still); Snd.win(); buzz();
   } else { $('resTitle').textContent = `留住 ${n} 顆`; $('resText').textContent = '三顆連成一條線就有獎，再試一次'; Snd.lose(); }
+  if (run.rank) $('resText').textContent += `。這局 ${points()} 分，排第 ${run.rank.place} 名`;
+  $('homeBtn').textContent = run.rank ? '看排行榜' : '回首頁';
   if (value > best) store.set('roll-best', value);
   show('hud', 'result');
 }
@@ -150,7 +165,8 @@ $('playBtn').onclick = $('againBtn').onclick = () => { Snd.wake(); play(); };
 $('onlineBtn').onclick = () => { Snd.wake(); online.open(); };
 $('matchBtn').onclick = () => turns.setup();
 $('cabinetBtn').onclick = $('seeBtn').onclick = cabinet;
-$('homeBtn').onclick = goHome;
+$('homeBtn').onclick = leave;
+$('ranksBtn').onclick = () => showRanks();
 $('parkBtn').onclick = () => { location.href = './'; };
 $('rulesBtn').onclick = () => $('rules').showModal();
 $('rulesOk').onclick = () => $('rules').close();
@@ -171,11 +187,11 @@ try {
     prefix: 'cnshow-roll-', title: '九宮格滾球', invite: '來比九宮格滾球', rounds: P.ROUNDS.map(x => ({ name: x.name, total: P.MAX_SCORE * x.times })), shots: P.BALL.count, roundMs: 100000, points: n => n,
     left: n => `剩 ${n} 球`, waiting: '等其他人滾完…', late: '這回合正在比，下一回合就輪到你一起滾',
   });
-  wireLeave({ online, turns, home: goHome, menu: goHome });
+  wireLeave({ online, turns, home: goHome, menu: leave });
   goHome();
   const code = invited();
   if (code !== null) online.open(code);
   requestAnimationFrame(tick); $('loading').remove();
-  window.__roll = { play, points, shoot(x, toX, p) { startX = x; shoot(toX, p); }, P, get state() { return state; }, get no() { return no; }, get G() { return G; }, V };   // 測試用
+  window.__roll = { play, ranks: ladder.ranks, points, shoot(x, toX, p) { startX = x; shoot(toX, p); }, P, get state() { return state; }, get no() { return no; }, get G() { return G; }, V };   // 測試用
 } catch (e) { console.error(e); $('loading').textContent = '這支手機的瀏覽器開不了 3D 畫面，請更新 Chrome 或 Safari 後再試一次。'; }
 autoUpdate(() => state === 'menu' && !turns?.on && !online?.on);

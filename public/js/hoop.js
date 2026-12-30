@@ -6,21 +6,21 @@ import * as Snd from './sound.js';
 import { autoUpdate } from './pwa.js';
 import { createOnline } from './online.js';
 import { createTurns } from './turns.js';
-import { createRanks } from './ranks.js';
+import { createBoard } from './board.js';
 import { TIERS, HOOP, HOOP_TOP, winHoop, hoopGot } from './prizes.js';
 import { nameOf } from './toys.js';
-import { $, tag, store as shared, addSheets, screens, wireLeave, wireSound, invited } from './ui.js';
+import { $, store as shared, addSheets, screens, wireLeave, wireSound, invited } from './ui.js';
 
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches, SHOTS = 300;
 const RULE = '進球 2 分，最後 10 秒 3 分，空心和連進有加分。第二回合籃框會左右移動。';
 addSheets({ matchText: `同一支手機輪流投。一共兩回合，每人每回合 40 秒。${RULE}`, onlineText: `每個人用自己的手機，大家同時投。2 到 8 個人，兩回合，每回合 40 秒。${RULE}` });
+const ladder = createBoard({ key: 'hoop-ranks', who: '這次是誰投的？', again: '投 10 元，再來一場', empty: '還沒有成績，投一場試試看', detail: e => e.stage && `過 ${e.stage} 關`, onAgain: () => insert(), onHome: () => goHome() }), { ranks } = ladder;
 const show = screens('home', 'ranks', 'setup', 'turn', 'online', 'room', 'live', 'hud', 'msg', 'gauge', 'hand', 'coin', 'count', 'result');
 let V, W, score, state = 'load', no = 0, stage = P.STAGES[0], left = 0, wait = 0, pts = [], finger = null, hold = { x: 0, y: 0 }, grabbed = 0, from = null, lastBeep = 99, note = 0;
 let online = null, turns = null, base = 0, shots = 0, makes = 0;   // base：斷線回來時，這一回合之前已經得的分數
 let run = null;   // 自己玩的這一輪：{ cleared: 過了幾關, done: 記錄好的名次和獎品 }
 
-const ranks = createRanks('hoop-ranks');
 if (!ranks.list.length && Number(store.get('hoop-best'))) ranks.add(shared.get('myname') || '我', Number(store.get('hoop-best')), { stage: Number(store.get('hoop-stage')) || 0 });   // 還沒有排行榜時的最高分
 const total = () => base + score.score;
 const buzz = p => { if (navigator.vibrate) navigator.vibrate(p); };
@@ -68,7 +68,7 @@ function pop(text, three) { const p = V.toScreen(W.hx, P.RIM.y + 0.1, 0), e = do
 function endRun() {
   if (!run || run.done) return;
   const n = score.score, c = run.cleared, best = Number(store.get('hoop-best')) || 0;
-  run.done = { score: n, rank: n > 0 ? ranks.add(shared.get('myname') || '我', n, { stage: c }) : null, prize: c ? winHoop(c === 3 && n >= HOOP_TOP ? 4 : c) : null, tier: c === 3 && n >= HOOP_TOP ? 4 : c, record: n > best && best > 0 };
+  run.done = { score: n, rank: ladder.add(n, { stage: c }), prize: c ? winHoop(c === 3 && n >= HOOP_TOP ? 4 : c) : null, tier: c === 3 && n >= HOOP_TOP ? 4 : c };
   if (n > best) store.set('hoop-best', n);
   store.set('hoop-stage', Math.max(c, Number(store.get('hoop-stage')) || 0));
 }
@@ -98,23 +98,10 @@ function leave() {
   const d = run && run.done;
   if (d && d.rank) showRanks(d); else goHome();
 }
-const day = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}`; };
 function showRanks(d = null) {
   stop(); Snd.music(null);
-  const mine = d && d.rank.e, place = mine && ranks.place(mine), n = ranks.list.length;
-  $('rankTitle').textContent = mine ? `你排第 ${place} 名` : '排行榜';
-  const above = mine && ranks.list.filter(x => x.score > mine.score).at(-1);
-  $('rankNote').textContent = !n ? '還沒有成績，投一場試試看' : !mine ? '這支手機的最高分' : `這次 ${mine.score} 分${d.record ? '，破最高分紀錄！' : above ? `，再多 ${above.score - mine.score + 1} 分就贏過第 ${ranks.place(above)} 名` : ''}${d.prize ? `${d.record ? '' : '。'}得到${TIERS[d.tier]}：${nameOf(d.prize.kind)}` : ''}`;
-  $('whoRow').hidden = !mine;
-  const top = ranks.list.slice(0, 10), rows = mine && !top.includes(mine) ? [...top.slice(0, 9), mine] : top;
-  const draw = () => $('rankList').replaceChildren(...rows.map((e, i) => {
-    const li = document.createElement('li'), p = ranks.place(e); if (e === mine) li.className = 'now'; if (i === 9 && !top.includes(e)) li.classList.add('gap');
-    li.append(tag('strong', p), tag('span', e.name), tag('em', e.stage ? `過 ${e.stage} 關` : day(e.at)), tag('b', `${e.score} 分`)); return li;
-  }));
-  draw();
-  if (mine) { $('who').value = mine.name === '我' ? '' : mine.name; $('who').oninput = () => { const name = $('who').value.trim(); ranks.rename(mine, name || '我'); shared.set('myname', name); draw(); }; }
-  show('ranks');
-  $('ranks').scrollTop = 0;   // 名次寫在最上面，一定要看得到
+  ladder.fill(d && d.rank, d && d.prize ? `得到${TIERS[d.tier]}：${nameOf(d.prize.kind)}` : '');
+  show('ranks'); $('ranks').scrollTop = 0;   // 名次寫在最上面，一定要看得到
 }
 
 // ===== 手指 =====
@@ -190,7 +177,6 @@ wireSound(Snd);
 $('playBtn').onclick = insert;
 $('homeBtn').onclick = leave;
 $('ranksBtn').onclick = () => showRanks();
-$('rankAgain').onclick = insert; $('rankHome').onclick = goHome;
 $('onlineBtn').onclick = () => { Snd.wake(); online.open(); };
 $('matchBtn').onclick = () => turns.setup();
 $('cabinetBtn').onclick = () => { location.href = 'cabinet.html'; };

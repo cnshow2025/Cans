@@ -7,6 +7,7 @@ import { PLUSH } from './plush.js';
 import { createOnline } from './online.js';
 import { createTurns } from './turns.js';
 import { $, store, tag, button, screens, addSheets, wireLeave, wireSound, invited } from './ui.js';
+import { createBoard } from './board.js';
 import * as Snd from './sound.js';
 import { autoUpdate } from './pwa.js';
 
@@ -27,11 +28,24 @@ addSheets({
   matchText: '同一支手機輪流丟。一共三回合，每人每回合三個沙包，掉一罐得 1 分；全部清光，每剩一個沙包再加 2 分。',
   onlineText: '每個人用自己的手機，大家同時丟。2 到 8 個人，三回合比總分。',
 });
-const show = screens('home', 'levels', 'setup', 'turn', 'result', 'online', 'room', 'live', 'hud', 'bags', 'msg', 'gauge', 'hand');
+const ladder = createBoard({
+  key: 'cans-ranks', who: '這一趟是誰丟的？', again: '再玩一趟', empty: '還沒有成績，丟一關試試看', detail: e => e.levels && `${e.levels} 關`,
+  onAgain: () => { Snd.wake(); play(nextNo()); }, onHome: () => goHome(),
+});
+const show = screens('home', 'ranks', 'levels', 'setup', 'turn', 'result', 'online', 'room', 'live', 'hud', 'bags', 'msg', 'gauge', 'hand');
 const points = (n, total, bags) => n + (n === total ? (BAGS - bags) * 2 : 0);
 
+// 自己玩的這一趟：從首頁進來到離開。每一關記最好的一次，加起來就是這一趟的分數
+let run = {};
+const runScore = () => Object.values(run).reduce((a, b) => a + b, 0);
+const keep = () => { run[levelNo] = Math.max(run[levelNo] || 0, points(down, W.bodies.length, used)); };
+function endRun() { const r = ladder.add(runScore(), { levels: Object.values(run).filter(Boolean).length }); run = {}; return r; }
+function showRanks(rank = null) { state = 'menu'; V.hidePrize(); V.bag.visible = false; ladder.fill(rank); show('ranks'); $('ranks').scrollTop = 0; }
+// 離開的時候看看排第幾名
+function leave() { const r = endRun(); if (r) showRanks(r); else goHome(); }
+
 function goHome() {
-  turns.stop();
+  turns.stop(); run = {};
   state = 'menu';
   V.hidePrize();
   build(LEVELS[nextNo()]);
@@ -49,6 +63,9 @@ function showLevels() {
     if (best[i]) b.className = 'won';
     return b;
   }));
+  const n = runScore();
+  $('runNote').hidden = !n; $('runNote').textContent = `這一趟 ${n} 分，每關算最好的一次`;
+  $('levelsHome').textContent = n ? '不玩了，看排行榜' : '回首頁';
   show('levels');
 }
 const cabinet = () => { location.href = 'cabinet.html'; };
@@ -113,6 +130,7 @@ function finish() {
   state = 'end';
   if (online.on) { if (won) Snd.win(); $('gauge').hidden = true; online.progress(used, down, true); return; }
   if (turns.on) { if (won) Snd.win(); turns.done(points(down, all, used), won ? '全部清光' : `掉了 ${down} 罐`); return; }
+  keep();
   if (won) {
     const first = !best[levelNo], bigger = !first && used < best[levelNo];
     if (first || bigger) { best[levelNo] = used; store.set('best', JSON.stringify(best)); }
@@ -125,10 +143,11 @@ function finish() {
     $('resText').textContent = `架子上還有 ${all - down} 罐，再試一次`;
     Snd.lose();
   }
+  $('resText').textContent += `。這一趟 ${runScore()} 分`;
   const last = levelNo === LEVELS.length - 1;
   $('nextBtn').hidden = false;
-  $('nextBtn').textContent = !won ? '再丟一次' : last ? '看獎品櫃' : '下一關';
-  $('nextBtn').onclick = () => { Snd.wake(); if (!won) play(levelNo); else if (last) cabinet(); else play(levelNo + 1); };
+  $('nextBtn').textContent = !won ? '再丟一次' : last ? '看排行榜' : '下一關';
+  $('nextBtn').onclick = () => { Snd.wake(); if (!won) play(levelNo); else if (last) leave(); else play(levelNo + 1); };
   $('againBtn').hidden = !won;
   $('againBtn').onclick = () => { Snd.wake(); play(levelNo); };
   $('backBtn').onclick = showLevels;
@@ -217,6 +236,9 @@ function tick(now) {
 wireSound(Snd);
 $('playBtn').onclick = () => { Snd.wake(); play(nextNo()); };
 $('levelsBtn').onclick = showLevels;
+$('levelsHome').onclick = leave;
+$('ranksBtn').onclick = () => showRanks();
+addEventListener('pagehide', endRun);   // 直接按手機的返回鍵離開，成績也要留下來
 $('cabinetBtn').onclick = cabinet;
 $('matchBtn').onclick = () => turns.setup();
 $('onlineBtn').onclick = () => { Snd.wake(); online.open(); };
@@ -252,13 +274,13 @@ async function boot() {
     prefix: 'cnshow-cans-', title: '沙包丟罐子', invite: '來比丟沙包', rounds: MATCH.map(l => ({ name: l.name, total: l.cans.length })), shots: BAGS, roundMs: 60000, points,
     left: n => `剩 ${n} 袋`, waiting: '等其他人丟完…', late: '這回合正在比，下一回合就輪到你一起丟',
   });
-  wireLeave({ online, turns, home: goHome, menu: showLevels });
+  wireLeave({ online, turns, home: goHome, menu: () => { if (state !== 'end') keep(); showLevels(); } });
   goHome();
   const code = invited();
   if (code !== null) online.open(code);
   requestAnimationFrame(tick);
   $('loading').remove();
-  window.__cans = { doThrow, play, online, LEVELS, get match() { return turns.on; }, get state() { return state; }, get down() { return down; }, get used() { return used; }, V, get W() { return W; } };   // 測試用
+  window.__cans = { doThrow, play, ranks: ladder.ranks, get run() { return runScore(); }, online, LEVELS, get match() { return turns.on; }, get state() { return state; }, get down() { return down; }, get used() { return used; }, V, get W() { return W; } };   // 測試用
 }
 boot();
 

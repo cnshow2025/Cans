@@ -10,3 +10,4 @@ dialog button { width: 100%; margin-top: 16px; }
 @media (orientation: landscape) and (max-height: 520px) { header #score { position: absolute; left: calc(14px + env(safe-area-inset-left)); top: calc(74px + env(safe-area-inset-top)); } #msg { top: calc(132px + env(safe-area-inset-top)); left: 14px; right: auto; max-width: 30vw; font-size: 17px; } #live { left: auto; right: calc(10px + env(safe-area-inset-right)); justify-items: end; } dialog li { padding: 4px 14px; } dialog ul { margin-top: 8px; } }
 /* 檯子上的招牌已經寫了名字 */
 #home h1 { height: 0; overflow: hidden; }
+#rules ul + p { margin-top: 10px; font-size: 17px; color: #cfc6ea; } @media (orientation: landscape) and (max-height: 520px) { #rules { padding: 14px 20px; } #rules p { font-size: 15px; } #rules button { margin-top: 10px; min-height: 48px; } #rules ul { gap: 4px; } }
