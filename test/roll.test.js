@@ -21,3 +21,13 @@ test('連線：橫、直、斜', () => {
   const at = l => P.linesOf(Array.from({ length: 9 }, (_, i) => l.includes(i))).length;
   assert.equal(at([0, 1, 2]), 1); assert.equal(at([0, 3, 6]), 1); assert.equal(at([2, 4, 6]), 1); assert.equal(at([0, 1, 3]), 0); assert.equal(at([0, 1, 2, 3, 4, 5, 6, 7, 8]), 8);
 });
+test('洞裡已經有球時，後來的球不會卡在上面：1 秒就放掉', () => {
+  let seed = 7, stuck = 0; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 1500; k++) {
+    const G = P.createRoll(); for (let i = 0; i < 9; i++) if (rnd() < 0.45) G.held[i] = i;
+    G.shoot((rnd() - 0.5) * 0.5, (rnd() - 0.5) * 0.6, rnd() * 0.75, 20);
+    let t = 0; while (G.ball) { G.step(); t += P.STEP; }
+    if (t > 8) stuck++;
+  }
+  assert.equal(stuck, 0);
+});

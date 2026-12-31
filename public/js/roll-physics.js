@@ -16,6 +16,7 @@ export function createRoll() {
   const r = BALL.r, R = HOLE.r, q = HOLE.lip, M = R + q, held = Array(9).fill(null);   // held[洞] = 第幾顆球
   const gy = -G * Math.cos(TABLE.slope), gz = G * Math.sin(TABLE.slope);
   let ball = null, calm = 0, age = 0, out = null;
+  let spot = null, where = -1, still = 0, free = -1;   // still：在同一個地方多久了；where：在哪個有球的洞上；free：正從哪個洞口被放掉
   // 球碰到一個固定的點或面：n 是往球心的方向，depth 是陷進去多少。一般的彈性＋摩擦，球會因此滾動
   function touch(n, depth, bounce, grip, kind) {
     const p = ball.p, v = ball.v, w = ball.w;
@@ -43,7 +44,7 @@ export function createRoll() {
     shoot(x, toX, power, id = 0) {
       const v = SPEED.min + (SPEED.max - SPEED.min) * power, d = Math.hypot(toX - x, MID), vx = (toX - x) / d * v, vz = MID / d * v;
       ball = { id, p: { x, y: r, z: 0 }, v: { x: vx, y: 0, z: vz }, w: { x: vz / r, y: 0, z: -vx / r } };
-      calm = age = 0;
+      calm = age = still = 0; spot = null; where = free = -1;
     },
     // 走一步。回傳撞擊 hits；球留在洞裡 hole = 0～8；滾回來或掉出去 lost = true
     step() {
@@ -55,7 +56,8 @@ export function createRoll() {
       p.x += v.x * STEP; p.y += v.y * STEP; p.z += v.z * STEP;
       let hole = -1, near = null, d = 9;
       HOLES.forEach((h, i) => { const k = Math.hypot(p.x - h.x, p.z - h.z); if (k < M && k < d) { d = k; hole = i; near = h; } });
-      if (hole < 0) { if (p.y < r) touch({ x: 0, y: 1, z: 0 }, r - p.y, 0.25, 0.35, 'table'); }
+      if (free >= 0 && hole !== free) free = -1;
+      if (hole < 0 || free >= 0) { if (p.y < r && (hole < 0 || v.y < 0)) touch({ x: 0, y: 1, z: 0 }, r - p.y, 0.25, 0.35, 'table'); }
       else {
         const ux = d > 1e-6 ? (p.x - near.x) / d : 1, uz = d > 1e-6 ? (p.z - near.z) / d : 0;   // 從洞中心往外
         if (p.y >= -q) {   // 洞口的圓弧邊
@@ -73,6 +75,11 @@ export function createRoll() {
       if (p.x > TABLE.half - r) touch({ x: -1, y: 0, z: 0 }, p.x - TABLE.half + r, 0.6, 0.12, 'rail');
       if (p.x < -TABLE.half + r) touch({ x: 1, y: 0, z: 0 }, -TABLE.half + r - p.x, 0.6, 0.12, 'rail');
       if (p.z < TABLE.back + r) touch({ x: 0, y: 0, z: 1 }, TABLE.back + r - p.z, TABLE.wall, 0.12, 'rail');
+      // 卡住了：在已經有球的洞上面晃，或停在檯面上不動，滿 1 秒就輕輕彈起來，往下滾回去
+      const on = hole >= 0 && held[hole] !== null, moved = !spot || Math.hypot(p.x - spot.x, p.z - spot.z) > 0.012;
+      if (on ? where !== hole : hole >= 0 || moved) { still = 0; spot = { ...p }; }
+      where = on ? hole : -1;
+      if ((still += STEP) > 1) { still = 0; free = hole; v.x = 0; v.y = 0.8; v.z = 0.35; w.x = 0.35 / r; w.y = w.z = 0; }
       const drag = 1 - 0.1 * STEP;
       v.x *= drag; v.z *= drag; w.x *= drag; w.y *= 1 - STEP; w.z *= drag;
       if (hole >= 0 && p.y < 0) { v.x *= 1 - 3 * STEP; v.z *= 1 - 3 * STEP; }
