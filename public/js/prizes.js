@@ -9,6 +9,9 @@ export const ROLL = [[], ['lollipop', 'ball', 'windmill'], ['duck', 'train', 'ro
 export const HOOP = [[], ['boba', 'tanghulu', 'goldfish'], ['gacha', 'boombox', 'lantern'], ['skateboard', 'guitar', 'minihoop'], ['goldball']];
 export const HOOP_TOP = 220;   // 三關全破又到這個分數，得特大獎
 
+export const AIR = [[], ['puck', 'soda', 'shades'], ['mallet', 'headphone', 'surfboard'], ['ufo', 'neonstar', 'minitable'], ['goldmallet']];
+export const airTier = cleared => [0, 1, 1, 2, 3, 4][cleared];   // 過幾關，得哪一級的獎品
+
 const best = k => { try { return Number(localStorage.getItem(k)) || 0; } catch { return 0; } };
 // 得到一個 tier 等級的獎品：先給還沒有的
 function win(key, pools, tier) {
@@ -19,6 +22,7 @@ function win(key, pools, tier) {
 }
 export const winRoll = tier => win('roll-prizes', ROLL, tier);
 export const winHoop = tier => win('hoop-prizes', HOOP, tier);
+export const winAir = tier => win('air-prizes', AIR, tier);
 // 還沒有獎品收藏的時候就玩出成績的人，補一個那時候該得的
 export function rollGot() {
   const got = read('roll-prizes'), b = best('roll-best'), t = tierOf(Math.floor(b / 10), b % 10);
@@ -35,5 +39,6 @@ export function allPrizes() {
     { booth: '沙包丟罐子', list: LEVELS.map((l, i) => ({ kind: l.prize, has: !!cans[i], note: cans[i] ? `${SIZE[cans[i]]}隻` : `第 ${i + 1} 關`, from: `第 ${i + 1} 關「${l.name}」的獎品`, size: [0, 1, 0.85, 0.7][cans[i] || 0] })) },
     toys('九宮格滾球', ROLL, roll),
     toys('夜市投籃機', HOOP, hoop),
+    toys('氣墊球', AIR, read('air-prizes')),
   ];
 }

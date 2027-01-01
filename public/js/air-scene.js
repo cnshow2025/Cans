@@ -156,9 +156,9 @@ export function createAirScene(canvas) {
     frenzy(on) { frenzy = on ? 1 : 0; },
     sync(table, dt) {
       table.mallets.forEach((m, i) => S.mallets[i].position.set(m.x, m.y, 0));
-      S.pucks.forEach((o, i) => { const p = table.pucks[i]; o.visible = !!p; if (!p) return; o.position.set(p.x, p.y, 0.011); o.rotation.z += (p.vx - p.vy) * dt * 3; const c = S.L.puck[p.color % 4]; if (o.tint !== c) { o.tint = c; o.material.color.set(c); o.material.emissive.set(c); o.material.emissiveIntensity = S.L.glow ? 0.55 : 0.12; } });
+      S.pucks.forEach((o, i) => { const p = table.pucks[i]; o.visible = !!p; if (!p) return; o.position.set(p.x + (p.ox || 0), p.y + (p.oy || 0), 0.011); o.rotation.z += (p.vx - p.vy) * dt * 3; const c = S.L.puck[p.color % 4]; if (o.tint !== c) { o.tint = c; o.material.color.set(c); o.material.emissive.set(c); o.material.emissiveIntensity = S.L.glow ? 0.55 : 0.12; } });
       for (const k of S.trail.keys()) if (!table.pucks.some(p => p.id === k)) S.trail.delete(k);
-      let n = 0; for (const p of table.pucks) { const l = S.trail.get(p.id) || []; l.unshift([p.x, p.y]); if (l.length > 9) l.pop(); S.trail.set(p.id, l); if (Math.hypot(p.vx, p.vy) < 0.7) continue; l.forEach(([x, y], i) => { if (!i || n >= S.N) return; const k = 0.95 - i * 0.08; m4.makeScale(k, k, 1).setPosition(x, y, 0.0035 - i * 0.0002); S.tail.setMatrixAt(n, m4); S.tail.setColorAt(n++, col.set(S.L.puck[p.color % 4]).multiplyScalar(S.L.glow ? 0.75 - i * 0.075 : 1)); }); }
+      let n = 0; for (const p of table.pucks) { const l = S.trail.get(p.id) || []; l.unshift([p.x + (p.ox || 0), p.y + (p.oy || 0)]); if (l.length > 9) l.pop(); S.trail.set(p.id, l); if (Math.hypot(p.vx, p.vy) < 0.7) continue; l.forEach(([x, y], i) => { if (!i || n >= S.N) return; const k = 0.95 - i * 0.08; m4.makeScale(k, k, 1).setPosition(x, y, 0.0035 - i * 0.0002); S.tail.setMatrixAt(n, m4); S.tail.setColorAt(n++, col.set(S.L.puck[p.color % 4]).multiplyScalar(S.L.glow ? 0.75 - i * 0.075 : 1)); }); }
       for (let i = n; i < S.N; i++) S.tail.setMatrixAt(i, m4.makeTranslation(0, 0, -5)); S.tail.instanceMatrix.needsUpdate = true; S.tail.instanceColor.needsUpdate = true; S.tail.material.opacity = S.L.glow ? 0.6 : 0.09;
     },
     frame(dt) {
@@ -169,6 +169,8 @@ export function createAirScene(canvas) {
       shake = Math.max(0, shake - dt * 3.5); S.root.position.x = Math.sin(clock * 70) * shake * 0.008; S.root.position.y = Math.cos(clock * 57) * shake * 0.008; party.frame(dt); quality();
     },
     render() { renderer.render(scene, camera); },
+    // 得獎：獎品飄在檯子上方
+    prize(kind) { const tall = innerWidth < innerHeight; party.show(kind, { pos: new T.Vector3(0, tall ? 0.42 : 0, 0.6), size: 0.3, face: camera.quaternion.clone() }); }, noPrize() { party.hide(); },
     confetti(y = 0) { party.confetti(new T.Vector3(0, y, 0.3), 0.55); },
   };
 }

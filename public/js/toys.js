@@ -133,8 +133,53 @@ const build = {
     for (const s of [-1, 1]) { const t = new T.Mesh(new T.TorusGeometry(0.29, 0.012, 8, 44), mat('#7a4a08', 0.5)); t.position.set(s * 0.215, 0.42, 0); t.rotation.y = Math.PI / 2; g.add(t); }
     for (let i = 0; i < 5; i++) { const a = i * Math.PI * 0.4; p(ball, au, Math.cos(a) * 0.13, -0.02, Math.sin(a) * 0.13, 0.05, 0.16, 0.05); } p(cone, au, 0, -0.14, 0, 0.26, 0.16, 0.26); p(tube, '#5a2a78', 0, -0.3, 0, 0.32, 0.2, 0.32); p(box, au, 0, -0.3, 0.315, 0.3, 0.1, 0.03);
   },
+  // ===== 氣墊球 =====
+  puck(p, g) {
+    for (const [c, x, y, z, r] of [[RED, 0.06, 0.42, 0.1, -0.25], [GOLD, -0.16, 0.02, -0.02, 0.3]]) { const h = new T.Group(); h.position.set(x, y, z); h.rotation.set(1.2, 0, r); g.add(h); const a = p(tube, [c, 0.25], 0, 0, 0, 0.4, 0.12, 0.4), b = p(tube, '#fff8ea', 0, 0, 0, 0.28, 0.125, 0.28), d = p(tube, [c, 0.25], 0, 0, 0, 0.23, 0.13, 0.23), e = p(ball, '#fff8ea', 0, 0.065, 0, 0.08, 0.012, 0.08); h.add(a, b, d, e); }
+  },
+  soda(p, g) {
+    const b = new T.Mesh(new T.LatheGeometry([[0, -0.4], [0.2, -0.4], [0.21, -0.1], [0.15, 0.06], [0.2, 0.22], [0.1, 0.44], [0.085, 0.66], [0.1, 0.68], [0.1, 0.74]].map(a => new T.Vector2(...a)), 36), new T.MeshStandardMaterial({ color: '#6fd8e8', transparent: true, opacity: 0.55, roughness: 0.05, side: T.DoubleSide, depthWrite: false })); b.scale.setScalar(1.05); g.add(b);
+    p(ball, ['#bff4ff', 0.05], 0, 0.3, 0, 0.1); p(tube, BLUE, 0, 0.79, 0, 0.12, 0.07, 0.12); p(tube, '#fff8ea', 0, -0.25, 0, 0.226, 0.18, 0.226); p(tube, RED, 0, -0.25, 0, 0.23, 0.07, 0.23); for (let i = 0; i < 9; i++) p(ball, '#ffffff', Math.cos(i * 2.4) * 0.1, -0.1 + i * 0.04, Math.sin(i * 2.4) * 0.1, 0.014);
+  },
+  shades(p, g) {
+    for (const s of [-1, 1]) { const t = new T.Mesh(new T.TorusGeometry(0.24, 0.045, 12, 34), mat('#ff3d9a', 0.25)); t.position.set(s * 0.29, 0.2, 0.2); t.scale.y = 0.85; g.add(t); p(ball, ['#2a1c54', 0.05, 0.6], s * 0.29, 0.2, 0.2, 0.225, 0.19, 0.03); p(ball, '#8fe8ff', s * 0.29 - 0.08, 0.27, 0.23, 0.06, 0.022, 0.01).rotation.z = 0.6; p(box, '#ff3d9a', s * 0.55, 0.24, -0.06, 0.04, 0.05, 0.56); p(ball, '#ff3d9a', s * 0.55, 0.19, -0.35, 0.03, 0.1, 0.05); }
+    p(box, '#ff3d9a', 0, 0.24, 0.21, 0.1, 0.05, 0.05);
+  },
+  mallet(p, g) {
+    const m = new T.Mesh(new T.LatheGeometry([[0, -0.2], [0.48, -0.2], [0.52, -0.14], [0.52, 0.02], [0.48, 0.06], [0.42, 0.02], [0.38, -0.08], [0.2, -0.1], [0.16, 0.25], [0.2, 0.34], [0.17, 0.44], [0, 0.48]].map(a => new T.Vector2(...a)), 44), mat('#ff8a1c', 0.25)); m.rotation.x = 0.45; m.position.y = 0.1; g.add(m); const r = new T.Mesh(new T.TorusGeometry(0.5, 0.022, 10, 44), mat('#fff8ea')); r.rotation.x = Math.PI / 2; r.position.y = 0.05; m.add(r);
+  },
+  headphone(p, g) {
+    const t = new T.Mesh(new T.TorusGeometry(0.42, 0.05, 12, 36, Math.PI), mat('#2a2f45', 0.3)); t.position.y = 0.25; g.add(t); const u = new T.Mesh(new T.TorusGeometry(0.4, 0.035, 10, 30, Math.PI * 0.6), mat('#19d3ff', 0.5)); u.position.y = 0.25; u.rotation.z = Math.PI * 0.2; u.scale.z = 2.4; g.add(u);
+    for (const s of [-1, 1]) { p(tube, '#2a2f45', s * 0.42, 0.12, 0, 0.21, 0.14, 0.21).rotation.z = Math.PI / 2; p(tube, ['#19d3ff', 0.2], s * 0.5, 0.12, 0, 0.15, 0.03, 0.15).rotation.z = Math.PI / 2; p(tube, '#ff3d9a', s * 0.34, 0.12, 0, 0.18, 0.06, 0.18).rotation.z = Math.PI / 2; p(ball, '#fff8ea', s * 0.52, 0.12, 0, 0.02, 0.06, 0.06); }
+  },
+  surfboard(p, g) {
+    const h = new T.Group(); h.rotation.set(-0.12, 0.25, -0.22); h.position.y = 0.22; g.add(h); const q = (...a) => { const o = p(...a); h.add(o); return o; };
+    q(ball, ['#ffd23a', 0.2], 0, 0, 0, 0.23, 0.66, 0.045); q(ball, '#fff8ea', 0, 0, 0.012, 0.17, 0.6, 0.042); q(ball, '#19a8d8', 0, -0.2, 0.02, 0.13, 0.3, 0.04); q(ball, RED, 0, 0.3, 0.022, 0.09, 0.09, 0.036); q(box, '#8a4b2c', 0, 0, 0.05, 0.014, 1.1, 0.012); for (const s of [-1, 0, 1]) q(cone, DARK, s * 0.09, -0.46 + (s ? 0.04 : 0), -0.08, 0.05, 0.14, 0.02).rotation.x = -1.2;
+    p(ball, '#f3dcae', 0.12, -0.38, 0, 0.42, 0.1, 0.3);
+  },
+  ufo(p, g) {
+    const d = new T.Mesh(ball, new T.MeshStandardMaterial({ color: '#8ff4ff', transparent: true, opacity: 0.4, roughness: 0.05, depthWrite: false })); d.position.y = 0.42; d.scale.set(0.27, 0.26, 0.27); g.add(d); p(ball, '#6ee06a', 0, 0.42, 0, 0.11, 0.14, 0.11); for (const s of [-1, 1]) p(ball, DARK, s * 0.045, 0.46, 0.095, 0.03, 0.045, 0.02);
+    p(ball, ['#b9c4d8', 0.2, 0.8], 0, 0.3, 0, 0.6, 0.13, 0.6); p(ball, ['#7a5cff', 0.3], 0, 0.24, 0, 0.36, 0.14, 0.36); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5; p(ball, [GOLD, '#19e3ff', '#ff5ad0'][i % 3], Math.cos(a) * 0.5, 0.33, Math.sin(a) * 0.5, 0.05); }
+    const k = new T.Mesh(new T.CylinderGeometry(0.16, 0.36, 0.5, 30, 1, true), new T.MeshBasicMaterial({ color: '#ffe98a', transparent: true, opacity: 0.35, side: T.DoubleSide, depthWrite: false })); k.position.y = -0.12; g.add(k); p(tube, '#3a3260', 0, -0.39, 0, 0.4, 0.04, 0.4);
+  },
+  neonstar(p, g) {
+    const pts = Array.from({ length: 11 }, (_, i) => { const a = i * Math.PI / 5 + Math.PI / 2, r = i % 2 ? 0.23 : 0.52; return [Math.cos(a) * r, Math.sin(a) * r]; });
+    for (const [c, k, z] of [['#ff3d9a', 1, 0], ['#19e3ff', 0.66, 0.03]]) for (let i = 0; i < 10; i++) { const [x, y] = pts[i], [u, v] = pts[i + 1], m = new T.Mesh(tube, new T.MeshBasicMaterial({ color: c, toneMapped: false })), L = Math.hypot(u - x, v - y) * k; m.position.set((x + u) / 2 * k, 0.3 + (y + v) / 2 * k, z); m.scale.set(0.032, L, 0.032); m.rotation.z = Math.atan2(v - y, u - x) - Math.PI / 2; g.add(m); const e = new T.Mesh(ball, m.material); e.position.set(x * k, 0.3 + y * k, z); e.scale.setScalar(0.032); g.add(e); }
+    p(tube, DARK, 0, -0.18, -0.02, 0.02, 0.36, 0.02); p(box, DARK, 0, -0.38, 0, 0.5, 0.08, 0.26);
+  },
+  minitable(p, g) {
+    const h = new T.Group(); h.rotation.set(0.35, 0.5, 0); h.position.y = 0.1; g.add(h); const q = (...a) => { const o = p(...a); h.add(o); return o; };
+    q(box, '#1c62d8', 0, 0.06, 0, 0.66, 0.2, 1.1); q(box, '#d8f1ff', 0, 0.165, 0, 0.56, 0.02, 1); for (const s of [-1, 1]) { q(box, ['#19e3ff', 0.2], s * 0.31, 0.2, 0, 0.05, 0.07, 1.1); q(box, ['#19e3ff', 0.2], s * 0.21, 0.2, 0.53, 0.2, 0.07, 0.05); q(box, ['#19e3ff', 0.2], s * 0.21, 0.2, -0.53, 0.2, 0.07, 0.05); for (const t of [-1, 1]) q(tube, '#1c62d8', s * 0.24, -0.2, t * 0.42, 0.05, 0.34, 0.05); }
+    q(box, '#1c62d8', 0, 0.178, 0, 0.56, 0.004, 0.02); q(tube, GOLD, 0.06, 0.2, 0.3, 0.085, 0.04, 0.085); q(tube, GOLD, 0.06, 0.25, 0.3, 0.035, 0.08, 0.035); q(tube, '#fff8ea', -0.05, 0.2, -0.32, 0.085, 0.04, 0.085); q(tube, '#fff8ea', -0.05, 0.25, -0.32, 0.035, 0.08, 0.035); q(tube, RED, -0.1, 0.185, 0.06, 0.05, 0.02, 0.05);
+  },
+  goldmallet(p, g) {
+    const au = [GOLD, 0.18, 0.9], m = new T.Mesh(new T.LatheGeometry([[0, 0], [0.4, 0], [0.44, 0.05], [0.44, 0.17], [0.4, 0.21], [0.35, 0.17], [0.32, 0.09], [0.16, 0.08], [0.13, 0.38], [0.17, 0.47], [0.14, 0.56], [0, 0.6]].map(a => new T.Vector2(...a)), 44), mat(...au)); m.position.y = 0.2; g.add(m);
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; p(ball, [RED, '#19a8d8', '#fff8ea'][i % 3], Math.cos(a) * 0.445, 0.31, Math.sin(a) * 0.445, 0.035); }
+    p(cone, au, 0, 0.05, 0, 0.28, 0.34, 0.28); p(tube, '#5a2a78', 0, -0.25, 0, 0.34, 0.26, 0.34); p(box, au, 0, -0.25, 0.335, 0.32, 0.12, 0.03);
+  },
 };
-export const TOYS = { boba: '珍珠奶茶', tanghulu: '糖葫蘆', goldfish: '小金魚', gacha: '扭蛋機', boombox: '手提音響', lantern: '紅燈籠', skateboard: '滑板', guitar: '電吉他', minihoop: '迷你投籃機', goldball: '黃金籃球獎座',
+export const TOYS = { puck: '飛盤組', soda: '彈珠汽水', shades: '太陽眼鏡', mallet: '橘色推盤', headphone: '電競耳機', surfboard: '衝浪板', ufo: '飛碟', neonstar: '霓虹星星', minitable: '迷你氣墊球檯', goldmallet: '黃金推盤獎座',
+  boba: '珍珠奶茶', tanghulu: '糖葫蘆', goldfish: '小金魚', gacha: '扭蛋機', boombox: '手提音響', lantern: '紅燈籠', skateboard: '滑板', guitar: '電吉他', minihoop: '迷你投籃機', goldball: '黃金籃球獎座',
   lollipop: '棒棒糖', ball: '彩色大球', windmill: '風車', duck: '小鴨', train: '小火車', robot: '機器人', rocket: '火箭', crown: '皇冠', castle: '城堡', trophy: '冠軍獎盃' };
 
 export function makePrize(kind) {

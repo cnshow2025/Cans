@@ -19,5 +19,5 @@ test('以前只有最佳成績的人，會補一個獎品，而且只補一次',
 test('投籃機的獎品：先給沒有的；以前過過關的人補一個', () => {
   delete box['hoop-prizes']; box['hoop-stage'] = '2'; assert.ok(HOOP[2].includes(Object.keys(hoopGot())[0]));
   const got = [winHoop(2), winHoop(2)].at(-1).got; assert.equal(HOOP[2].every(k => got[k]), true);
-  assert.equal(new Set(allPrizes().flatMap(b => b.list.map(p => p.kind))).size, 30);
+  assert.equal(new Set(allPrizes().flatMap(b => b.list.map(p => p.kind))).size, 40);
 });

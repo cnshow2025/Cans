@@ -23,9 +23,13 @@
 
 <main id="home" class="screen" hidden>
   <div class="stack">
-    <button id="soloBtn" class="gold">打電腦</button>
-    <button id="duoBtn" class="gold">兩人對打<small>一支手機，各坐一頭</small></button>
+    <button id="stageBtn" class="gold full">闖關賽<small>連打五個對手，過關得獎品</small></button>
+    <button id="onlineBtn" class="gold">手機連線<small>兩支手機對打</small></button>
+    <button id="duoBtn" class="gold">同機對打<small>一支手機，各坐一頭</small></button>
+    <button id="soloBtn">練習</button>
     <button id="lookBtn">換檯面</button>
+    <button id="ranksBtn">排行榜</button>
+    <button id="cabinetBtn">獎品櫃</button>
     <button id="rulesBtn">玩法說明</button>
     <button id="parkBtn">回遊樂園</button>
   </div>
@@ -56,15 +60,17 @@
   <h2>怎麼玩</h2>
   <ol>
     <li>手指按在自己的半場拖動，推盤會跟著手指走</li>
-    <li>把飛盤打進對面的球門就得 1 分，先得 7 分的人贏</li>
+    <li>把飛盤打進對面的球門就得 1 分，先得 7 分的人贏（闖關賽是 5 分）</li>
     <li>推盤揮得越快，飛盤飛得越快。可以打牆壁反彈</li>
     <li>多球時間會一次多放 3 顆飛盤，搶著得分</li>
     <li>被得分的人先發球</li>
   </ol>
-  <p>兩人對打時，把手機平放在桌上，兩個人各坐一頭。</p>
+  <p>闖關賽連打五個對手，輸了就結束，過越多關獎品越大。同機對打時，把手機平放在桌上，兩個人各坐一頭。</p>
   <button id="rulesOk" class="gold">知道了</button>
 </dialog>
 <div id="loading">檯子充氣中…</div>
+<script src="vendor/peerjs.min.js" defer></script>
+<script src="vendor/qrcode.js" defer></script>
 <script type="module" src="js/air.js"></script>
 </body>
 </html>

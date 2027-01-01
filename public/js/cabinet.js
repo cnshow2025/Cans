@@ -59,7 +59,7 @@ function boot() {
 view.addEventListener('pointerdown', e => { drag = { id: e.pointerId, x: e.clientX }; });
 addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) { turn += (e.clientX - drag.x) * 0.012; drag.x = e.clientX; } });
 for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { drag = null; });
-const from = /\/(cans|roll|hoop)\.html/.exec(document.referrer), back = () => goTo(from && document.referrer.startsWith(location.origin) ? `${from[1]}.html` : './');   // 從哪個攤位來，就回哪個攤位
+const from = /\/(cans|roll|hoop|air)\.html/.exec(document.referrer), back = () => goTo(from && document.referrer.startsWith(location.origin) ? `${from[1]}.html` : './');   // 從哪個攤位來，就回哪個攤位
 $('back').onclick = back; onBack(back);
 try { boot(); $('loading').remove(); } catch (e) { console.error(e); $('loading').textContent = '這支手機的瀏覽器開不了 3D 畫面，請更新 Chrome 或 Safari 後再試一次。'; }
 autoUpdate(() => !running);

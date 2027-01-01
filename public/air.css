@@ -20,3 +20,8 @@ header button { white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .say.in { animation: none; } }
 #result.panel { left: 50%; right: auto; top: 50%; bottom: auto; margin: 0; transform: translate(-50%, -50%); width: min(88vw, 400px); background: #1b1633f2; } .panel button:not(.gold), #pause button:not(.gold) { background: #453c70; }
 #result.panel { justify-items: stretch; } @media (orientation: landscape) and (max-height: 520px) { #levelBtns button { justify-content: center; justify-items: center; } }
+/* 闖關、連線 */
+.stack { gap: 10px; } .stack .gold { min-height: 66px; } .stack .full { grid-column: 1 / -1; font-size: 27px; } .stack button:not(.gold) { min-height: 52px; } .say { white-space: pre-line; } #resText { white-space: pre-line; } #result button:disabled { opacity: .7; }
+#result.panel.low { top: auto; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translate(-50%, 0); } #foe { max-width: 5.2em; overflow: hidden; text-overflow: ellipsis; }
+@media (orientation: portrait) and (max-height: 640px) { .stack .gold { min-height: 56px; } .stack button:not(.gold) { min-height: 44px; } }
+@media (orientation: landscape) and (max-height: 520px) { .stack { grid-template-columns: repeat(6, 1fr); gap: 8px; } .stack .gold, .stack .full { grid-column: span 2; min-height: 54px; font-size: 21px; } .stack button:not(.gold) { grid-column: auto; min-height: 44px; } #result.panel.low { left: auto; right: calc(76px + env(safe-area-inset-right)); bottom: auto; top: 50%; width: 300px; transform: translate(0, -50%); } .say { font-size: 40px; } }

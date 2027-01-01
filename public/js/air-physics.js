@@ -14,10 +14,11 @@ export function home(side, x, y) {
   return { x, y: y * s };
 }
 
-export function createTable() {
+// remote：連線比賽用。對面的推盤在別支手機上，這裡不算它撞到什麼；own 是 false 的飛盤由對面那支手機算
+export function createTable(remote = false) {
   const mallets = [0, 1].map(i => ({ x: 0, y: (i ? 1 : -1) * 0.66, vx: 0, vy: 0, tx: 0, ty: (i ? 1 : -1) * 0.66, max: REACH }));
   let pucks = [], id = 0, hits = [];
-  const bump = (kind, p, force, side) => { if (force > 0.05) hits.push({ kind, x: p.x, y: p.y, force, side }); };
+  const bump = (kind, p, force, side) => { if (force > 0.05) hits.push({ kind, x: p.x, y: p.y, force, side, id: p.id }); };
   // 撞到固定的東西：n 是朝外的方向
   function bounce(p, nx, ny, e, kind) { const v = p.vx * nx + p.vy * ny; if (v < 0) { p.vx -= (1 + e) * v * nx; p.vy -= (1 + e) * v * ny; bump(kind, p, -v); } }
   function walls(p) {
@@ -36,17 +37,20 @@ export function createTable() {
     mallets, get pucks() { return pucks; },
     aim(side, x, y) { const h = home(side, x, y); mallets[side].tx = h.x; mallets[side].ty = h.y; },
     clear() { pucks = []; },
+    add(list) { pucks.push(...list); },
+    remove(k) { pucks = pucks.filter(p => p.id !== k); },
     // 放一顆飛盤。side：放在誰的半場等他打；null 是放在中間
     serve(side) { const a = Math.random() * 6.283; pucks = [{ id: id++, x: 0, y: side === null ? 0 : (side ? 0.3 : -0.3), vx: side === null ? 0.25 * Math.cos(a) : 0, vy: side === null ? (Math.random() < 0.5 ? -0.45 : 0.45) : 0, color: 0 }]; },
     // 多球時間：從中線兩邊放出好幾顆
     burst(n = EXTRA) { for (let i = 0; i < n; i++) { const s = i % 2 ? 1 : -1; pucks.push({ id: id++, x: -s * (A - R - 0.01), y: (i - (n - 1) / 2) * 0.13, vx: s * (0.9 + i * 0.1), vy: (i % 2 ? 1 : -1) * (0.3 + 0.12 * i), color: 1 + i % 3 }); } },
     // 走一小步，回傳撞到什麼、誰得分
     step(dt = STEP) {
-      hits = []; const goals = [];
+      hits = []; const goals = [], out = [];
       for (const m of mallets) { const dx = m.tx - m.x, dy = m.ty - m.y, d = hyp(dx, dy), g = Math.min(d * 0.45, m.max * dt); m.ox = m.x; m.oy = m.y; if (d > 1e-6) { m.x += dx / d * g; m.y += dy / d * g; } }
       for (const p of pucks) {
         const k = Math.exp(-SLIDE * dt); p.vx *= k; p.vy *= k; p.x += p.vx * dt; p.y += p.vy * dt;
         mallets.forEach((m, side) => {
+          if (remote && side) return;
           let dx = p.x - m.x, dy = p.y - m.y, d = hyp(dx, dy); if (d >= R + M) return;
           if (d < 1e-6) { dx = 0; dy = side ? -1 : 1; d = 1; }
           const nx = dx / d, ny = dy / d; let mx = (m.x - m.ox) / dt, my = (m.y - m.oy) / dt; const q = Math.min(1, PUSH / (hyp(mx, my) || 1)); mx *= q; my *= q;
@@ -63,12 +67,12 @@ export function createTable() {
         const s = hyp(p.vx, p.vy); if (s > MAX) { p.vx *= MAX / s; p.vy *= MAX / s; }
         walls(p);
         // 飛盤被夾在牆和推盤中間：推盤讓開
-        mallets.forEach((m, side) => { const dx = m.x - p.x, dy = m.y - p.y, d = hyp(dx, dy); if (d < R + M && d > 1e-6) { const h = home(side, p.x + dx / d * (R + M), p.y + dy / d * (R + M)); m.x = h.x; m.y = h.y; } });
-        if (Math.abs(p.y) > B + R) { p.out = true; goals.push(p.y > 0 ? 0 : 1); }
+        mallets.forEach((m, side) => { if (remote && side) return; const dx = m.x - p.x, dy = m.y - p.y, d = hyp(dx, dy); if (d < R + M && d > 1e-6) { const h = home(side, p.x + dx / d * (R + M), p.y + dy / d * (R + M)); m.x = h.x; m.y = h.y; } });
+        if (Math.abs(p.y) > B + R) { if (p.own === false) { p.vx = p.vy = 0; continue; } p.out = true; goals.push(p.y > 0 ? 0 : 1); out.push({ id: p.id, side: p.y > 0 ? 0 : 1 }); }
       }
       for (const m of mallets) { m.vx = (m.x - m.ox) / dt; m.vy = (m.y - m.oy) / dt; }
       if (goals.length) pucks = pucks.filter(p => !p.out);
-      return { hits, goals };
+      return { hits, goals, out };
     },
   };
 }
@@ -80,6 +84,17 @@ export const LEVELS = {
   normal: { name: '普通', move: 1.15, hit: 1.15, think: 0.16, miss: 0.19, can: 1.1, bank: 0.25 },
   hard: { name: '高手', move: 2.3, hit: 1.9, think: 0.07, miss: 0.14, can: 1.9, bank: 0.45 },
 };
+// 闖關賽的對手，一個比一個強。每關先得 5 分
+export const STAGE_WIN = 5;
+export const STAGES = [
+  { name: '隔壁弟弟', move: 0.6, hit: 0.6, think: 0.32, miss: 0.28, can: 0.6, bank: 0 },
+  { name: '夜市老闆', move: 0.9, hit: 0.95, think: 0.22, miss: 0.23, can: 0.9, bank: 0.1 },
+  { name: '衝浪教練', move: 1.3, hit: 1.3, think: 0.15, miss: 0.18, can: 1.2, bank: 0.3 },
+  { name: '電玩少女', move: 1.8, hit: 1.6, think: 0.1, miss: 0.16, can: 1.6, bank: 0.45 },
+  { name: '氣墊球王', move: 2.4, hit: 2, think: 0.06, miss: 0.135, can: 2, bank: 0.5 },
+];
+// 一關的分數：進一球 10 分，過關加 50 × 第幾關，一球都沒被進再加 30
+export const stageScore = (no, mine, foe) => mine * 10 + (mine >= STAGE_WIN ? 50 * (no + 1) + (foe ? 0 : 30) : 0);
 // 飛盤到那個位置時，左右會在哪裡（算進牆壁反彈）
 function fold(x) { const w = A - R, t = ((x + w) % (4 * w) + 4 * w) % (4 * w); return t < 2 * w ? t - w : 3 * w - t; }
 export function createRobot(table, side, L) {

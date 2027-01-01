@@ -3,6 +3,9 @@ export const VERSION = '__VERSION__';   // 上線時由 scripts/deploy.sh 換掉
 const BEAT = 4000, LOST = 13000;   // 每 4 秒互相報到，13 秒沒消息就當作斷線
 const options = () => ({ debug: 0, ...(window.CANS_PEER || {}) });
 
+// 網路塞住的時候，氣墊球的即時畫面（t 是 f）可以少傳幾張，才不會越積越慢
+const jam = (c, m) => m.t === 'f' && c.dataChannel && c.dataChannel.bufferedAmount > 6000;
+
 // cb：{ room(房號, 連上了沒, 1～9 是不是都有人用), join(link) }
 // link：{ send, close, onMessage, onClose }，由上層填 onMessage 和 onClose
 // prefix：每個攤位的房號分開，不會連到別的遊戲
@@ -11,7 +14,7 @@ export function host(prefix, cb) {
   const links = new Set();
   function drop(l) { if (l.dead) return; l.dead = true; links.delete(l); try { l.c.close(); } catch {} if (!stopped) l.onClose(); }
   function accept(c) {
-    const l = { c, last: Date.now(), dead: false, onMessage() {}, onClose() {}, send(m) { try { if (!l.dead && c.open) c.send(m); } catch { drop(l); } }, close() { setTimeout(() => drop(l), 300); } };
+    const l = { c, last: Date.now(), dead: false, onMessage() {}, onClose() {}, send(m) { try { if (!l.dead && c.open && !jam(c, m)) c.send(m); } catch { drop(l); } }, close() { setTimeout(() => drop(l), 300); } };
     c.on('open', () => links.add(l));
     c.on('data', m => { l.last = Date.now(); if (stopped || !m) return; if (m.t === 'ping') l.send({ t: 'pong' }); else l.onMessage(m); });
     c.on('close', () => drop(l));
@@ -76,5 +79,5 @@ export function guest(prefix, room, hello, cb) {
   }, BEAT);
   function leave() { stopped = true; clearInterval(beat); clearTimeout(retry); if (peer) peer.destroy(); }
   open();
-  return { send(m) { if (conn && conn.open) conn.send(m); }, leave };
+  return { send(m) { if (conn && conn.open && !jam(conn, m)) conn.send(m); }, leave };
 }

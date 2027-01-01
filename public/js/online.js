@@ -4,6 +4,7 @@ import { createRoom } from './room.js';
 import { $, store, tag, table } from './ui.js';
 
 // 賓果這種輪流玩的攤位自己帶規則：game.makeRoom(changed) 建房間、game.max 最多幾人、game.extra() 加入時多傳的資料，g.receive(狀態) 自己畫牌局
+// 氣墊球要即時傳位置：房間用 push(訊息) 直接傳給客人，客人收到後交給 g.frame(訊息)
 // g：攤位提供的功能 { show, play(第幾回合, 已經出手幾次, { left: 剩幾秒, down: 已經得幾分 }), stop(), message, champion(), home }
 // game：這個攤位的比賽 { prefix, title, invite, rounds: [{ name, total }], shots, roundMs, points, left(還剩幾次), waiting, late }
 export function createOnline(g, game) {
@@ -29,7 +30,7 @@ export function createOnline(g, game) {
     const name = myName();
     isHost = true; room = null; S = null; sig = ''; shownRound = -1;
     const links = new Map();   // token → link
-    const changed = () => queueMicrotask(tell), r = game.makeRoom ? game.makeRoom(changed) : createRoom({ totals: game.rounds.map(l => l.total), shots: game.shots, roundMs: game.roundMs, points: game.points, changed });
+    const changed = () => queueMicrotask(tell), push = m => { for (const l of links.values()) l.send(m); }, r = game.makeRoom ? game.makeRoom(changed, push) : createRoom({ totals: game.rounds.map(l => l.total), shots: game.shots, roundMs: game.roundMs, points: game.points, changed });
     let gone = false;
     function tell() { if (gone) return; for (const [id, l] of links) l.send(r.view(id)); receive(r.view(token)); }
     const net = Net.host(game.prefix, {
@@ -64,7 +65,7 @@ export function createOnline(g, game) {
     isHost = false; room = code; S = null; sig = ''; shownRound = -1;
     note('連線中…'); busy(true);
     link = Net.guest(game.prefix, code, () => ({ t: 'join', token, name, extra: game.extra && game.extra(), v: Net.VERSION }), {
-      message(m) { if (m.t === 'state') receive(m); },
+      message(m) { if (m.t === 'state') receive(m); else if (link && g.frame) g.frame(m); },
       status(t) { status(t || ''); },
       end(why) { close(); open(code); note(why); if (/版本/.test(why)) navigator.serviceWorker?.getRegistration().then(r => r && r.update()).catch(() => {}); },
     });
