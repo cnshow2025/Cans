@@ -8,7 +8,7 @@ import { createBoard } from './board.js';
 import { AIR, TIERS, winAir, airTier } from './prizes.js';
 import { nameOf } from './toys.js';
 import * as Snd from './sound.js';
-import { autoUpdate, goTo, onBack } from './pwa.js';
+import { autoUpdate, goTo, onBack, fullScreen } from './pwa.js';
 import { $, screens, wireSound, wireLeave, addSheets, invited, button, tag } from './ui.js';
 
 const get = k => { try { return localStorage.getItem(k); } catch { return null; } }, set = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
@@ -34,7 +34,7 @@ function stop() {
 function goHome() { stop(); total = 0; done = null; show('home'); }
 // 開始一場。m：哪一種玩法；foe：對手的名字；L：電腦的程度
 function start(m, foe, L, text = '預備') {
-  Snd.wake(); mode = m; document.body.classList.toggle('duo', m === 'duo'); V.noPrize(); V.view(m === 'duo'); score = [0, 0]; goalAt = m === 'stage' ? P.STAGE_WIN : P.WIN; clock = 0; nextBurst = BURST; first = true; calmDown(); paused = false; G = P.createTable(m === 'net'); fingers[0] = fingers[1] = null;
+  Snd.wake(); fullScreen(); mode = m; document.body.classList.toggle('duo', m === 'duo'); V.noPrize(); V.view(m === 'duo'); score = [0, 0]; goalAt = m === 'stage' ? P.STAGE_WIN : P.WIN; clock = 0; nextBurst = BURST; first = true; calmDown(); paused = false; G = P.createTable(m === 'net'); fingers[0] = fingers[1] = null;
   robots = L ? [P.createRobot(G, 1, L)] : []; $('foe').textContent = foe; $('leaveBtn').textContent = m === 'net' ? '離開' : '暫停'; draw(); show('hud'); state = 'ready'; wait = text === '預備' ? 1.3 : 2; loser = null; say(text, text, 9); Snd.beep(false); Snd.air(1);
 }
 const free = () => start('free', P.LEVELS[level].name, P.LEVELS[level]);
@@ -136,7 +136,7 @@ $('ranksBtn').onclick = () => { Snd.wake(); ranks(); }; $('cabinetBtn').onclick 
 $('lookBtn').onclick = () => { Snd.wake(); show('looks'); }; $('otherLook').onclick = () => { const all = Object.keys(LOOKS); wear(all[(all.indexOf(V.id) + 1) % all.length]); }; $('lookOk').onclick = () => { set('air-look', V.id); show('home'); };
 $('goOn').onclick = resume; $('quitGame').onclick = quit; $('pause').addEventListener('cancel', e => { e.preventDefault(); resume(); });
 $('rulesBtn').onclick = () => $('rules').showModal(); $('rulesOk').onclick = () => $('rules').close();
-$('parkBtn').onclick = () => goTo('./'); onBack(() => goTo('./')); wireSound(Snd);
+$('parkBtn').onclick = () => goTo('./'); onBack(() => goTo('./'), () => live() && !paused); wireSound(Snd);
 wireLeave({ online, turns: { on: false, busy: false, setup() {} }, home: goHome, menu: pause });
 document.addEventListener('visibilitychange', () => { if (mode === 'net' && N && state !== 'menu') online.send({ t: document.hidden ? 'away' : 'back' }); else if (document.hidden) pause(); });
 addEventListener('pagehide', () => { if (mode === 'stage' && state !== 'menu' && !done) { if (state !== 'over') total += P.stageScore(no, Math.min(score[0], P.STAGE_WIN - 1), score[1]); record(); } });   // 直接按手機的返回鍵離開，成績也要留下來
