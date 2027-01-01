@@ -32,6 +32,8 @@ export function drawBoard(g, w, h, n) {
   g.fillStyle = hill; g.beginPath(); g.moveTo(0, h); g.lineTo(0, h * 0.82); g.bezierCurveTo(w * 0.2, h * 0.74, w * 0.35, h * 0.84, w * 0.5, h * 0.79); g.bezierCurveTo(w * 0.7, h * 0.72, w * 0.85, h * 0.85, w, h * 0.77); g.lineTo(w, h); g.fill();
   title(g, '夜市彈珠檯', w * 0.465, h * 0.11, w * 0.115);
 }
+// 太大的數字縮短：12000 → 1.2萬
+const short = n => (n < 10000 ? String(n) : n < 1e6 ? `${Math.floor(n / 1000) / 10}萬` : `${Math.floor(n / 10000)}萬`);
 // 七段數字
 const SEG = ['abcdef', 'bc', 'abged', 'abgcd', 'fgbc', 'afgcd', 'afgedc', 'abc', 'abcdefg', 'abcfgd'];
 function digit(g, n, x, y, w, h, t) {
@@ -45,9 +47,9 @@ export function drawPanel(g, w, h, s) {
   const label = (t, x, y, size, c = '#fff') => { g.font = `800 ${size}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = c; g.fillText(t, x, y); };
   const box = (x, y, a, b, c, r = 16) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, a, b, r); g.fill(); };
   box(30, 28, 260, h - 56, '#d61f2c'); box(42, 74, 236, h - 142 + 12, '#16060a', 10); label('珠子', 160, 51, 34);
-  const n = Math.min(999, s.balls), ds = String(n).padStart(3, ' '); for (let i = 0; i < 3; i++) digit(g, ds[i] === ' ' ? -1 : Number(ds[i]), 58 + i * 73, 88, 58, h - 170, 13);
+  const ds = String(Math.min(999999, s.balls)).padStart(3, ' '), dw = 219 / ds.length; for (let i = 0; i < ds.length; i++) digit(g, ds[i] === ' ' ? -1 : Number(ds[i]), 58 + i * dw, 88, dw * 0.79, h - 170, dw * 0.18);
   const pays = Object.entries(s.pay).sort((a, b) => b[0] - a[0]), step = (w - 340) / pays.length;
   label(s.on ? `亮 ${s.on} 道，中了得 ${s.pay[s.on] * s.bet} 顆` : s.idle || '按「開始」決定亮幾道', 310 + (w - 340) / 2, 51, 36, s.on ? '#ffe93b' : '#fff');
-  pays.forEach(([on, pay], i) => { const x = 318 + step * (i + 0.5), y = h * 0.5, hot = Number(on) === (s.on || s.flash); g.beginPath(); g.arc(x, y, 54, 0, 7); g.fillStyle = hot ? '#fff6a8' : '#0a2f7a'; g.fill(); g.lineWidth = 9; g.strokeStyle = hot ? '#ffb400' : '#8fb8ff'; g.stroke(); label(pay * s.bet, x, y - 4, 58, hot ? '#c81e1e' : '#dbe8ff'); label(`${on} 道`, x, y + 36, 22, hot ? '#7a3a08' : '#9fc0ff'); });
+  pays.forEach(([on, pay], i) => { const x = 318 + step * (i + 0.5), y = h * 0.5, hot = Number(on) === (s.on || s.flash); g.beginPath(); g.arc(x, y, 54, 0, 7); g.fillStyle = hot ? '#fff6a8' : '#0a2f7a'; g.fill(); g.lineWidth = 9; g.strokeStyle = hot ? '#ffb400' : '#8fb8ff'; g.stroke(); const win = short(pay * s.bet); label(win, x, y - 4, [0, 58, 58, 46, 36, 30][Math.min(5, win.length)], hot ? '#c81e1e' : '#dbe8ff'); label(`${on} 道`, x, y + 36, 22, hot ? '#7a3a08' : '#9fc0ff'); });
   const y = h - 74; box(318, y, w - 348, 46, '#06205c', 23); const p = Math.min(1, s.won / s.goal); if (p > 0) box(318, y, Math.max(46, (w - 348) * p), 46, '#ffb400', 23); label(`第 ${s.level + 1} 關　${Math.min(s.won, s.goal)}／${s.goal} 顆`, 318 + (w - 348) / 2, y + 24, 32);
 }

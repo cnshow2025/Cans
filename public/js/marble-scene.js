@@ -8,7 +8,7 @@ const K = 5, DEEP = 0.034;   // DEEP：玻璃到檯面的深度
 const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new T.CanvasTexture(c); draw(c.getContext('2d'), w, h); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
 const mat = (color, roughness = 0.5, more = {}) => new T.MeshStandardMaterial({ color, roughness, ...more });
 const X0 = P.LEFT, X1 = P.OUT, LOW = -0.082, BOX = { l: -0.198, r: 0.066, y: -0.137, h: 0.05 };   // LOW：發射道的底；BOX：裝珠子的盒子
-export const BUTTON = { x: 0.134, y: -0.114 }, BET = { l: -0.198, r: 0.082, y: -0.038 };   // 開始按鈕、加碼按鈕的位置
+export const BUTTON = { x: 0.134, y: -0.114 }, BET = { l: -0.198, r: 0.082, y: -0.038 }, ALL = { l: 0.092, r: 0.198, y: -0.0285 };   // 開始按鈕、加碼、全押按鈕的位置
 
 export function createMarbleScene(canvas) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });

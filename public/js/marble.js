@@ -1,6 +1,6 @@
 // 夜市彈珠檯的流程
 import * as P from './marble-physics.js';
-import { createMarbleScene, BUTTON, BET } from './marble-scene.js';
+import { createMarbleScene, BUTTON, BET, ALL } from './marble-scene.js';
 import * as Snd from './sound.js';
 import { createBoard } from './board.js';
 import { autoUpdate, goTo, onBack } from './pwa.js';
@@ -9,7 +9,7 @@ import { $, screens, wireSound } from './ui.js';
 const get = k => { try { return localStorage.getItem(k); } catch { return null; } }, set = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, buzz = p => { if (navigator.vibrate) navigator.vibrate(p); };
 const ladder = createBoard({ key: 'marble-ranks', who: '這次是誰打的？', again: '投 10 元，再來一場', empty: '還沒有成績，打一場試試看', detail: e => e.stage && `過 ${e.stage} 關`, onAgain: () => insert(), onHome: () => goHome() });
-const show = screens('home', 'ranks', 'hud', 'msg', 'gauge', 'hand', 'coin', 'spinBtn', 'bet', 'result');
+const show = screens('home', 'ranks', 'hud', 'msg', 'gauge', 'hand', 'coin', 'spinBtn', 'bet', 'allBtn', 'result');
 // state：menu 首頁、coin 投幣、ready 等按開始、spin 燈在跑、aim 拉桿、fly 珠子在飛、fall 掉進洞裡、pay 結算、end 結束或過關
 let V, G, state = 'menu', wait = 0, lights = { on: [], pay: 0 }, pull = 0, finger = null, startY = 0, room = 1, sink = null, moveIn = 0, beep = 0, note = 0, want = 1, bet = 1, flash = 0;   // want 想一次打幾顆、bet 這一次真的打幾顆
 let no = 0, level = P.levelOf(0), balls = 0, won = 0, total = 0, done = null;   // no 第幾關、won 這一關贏到幾顆、total 全部贏到幾顆、done 已經記進排行榜的那一筆
@@ -18,7 +18,7 @@ function message(t, keep = 2) { $('msg').textContent = t; $('msg').hidden = !t; 
 function board() {
   $('pts').textContent = balls; $('lv').textContent = `第 ${no + 1} 關 ${Math.min(won, level.goal)}／${level.goal}`;
   const free = state === 'ready', n = free ? Math.min(want, balls) : bet;
-  $('betText').innerHTML = `一次打 <b>${n}</b> 顆`; $('bet').classList.toggle('more', n > 1); $('bet').classList.toggle('off', !free); $('lessBtn').disabled = !free || n <= 1; $('moreBtn').disabled = !free || n >= Math.min(P.MAX_BET, balls);
+  $('betText').innerHTML = `${n > 99 ? '打' : '一次打'} <b class="${n > 99999 ? 'longer' : n > 999 ? 'long' : ''}">${n}</b> 顆`; $('allBtn').disabled = !free; $('allBtn').setAttribute('aria-pressed', n > 1 && n === (free ? balls : balls + bet)); $('bet').classList.toggle('more', n > 1); $('bet').classList.toggle('off', !free); $('lessBtn').disabled = !free || n <= 1; $('moreBtn').disabled = !free || n >= balls;
   V.panel({ bet: state === 'menu' ? 1 : n, flash, balls, level: no, won, goal: level.goal, pay: level.pay, on: ['aim', 'fly', 'fall', 'pay'].includes(state) ? lights.on.length : 0, idle: state === 'menu' ? '投 10 元，打 10 顆' : state === 'spin' ? '燈在跑…' : '' });
 }
 function setup(n) { no = n; level = P.levelOf(n); won = 0; G = P.createTable(level.layout); V.layout(level.layout); V.lamps([]); V.ball(null); V.plunger(0); lights = { on: [], pay: 0 }; }
@@ -28,7 +28,7 @@ function insert() {
   Snd.wake(); stop(); done = null; state = 'coin'; wait = 1.15; V.heap(0);
   show('hud', 'coin'); $('coin').getAnimations().forEach(a => { a.cancel(); a.play(); }); setTimeout(Snd.coin, 650); board();
 }
-function begin(n) { setup(n); show('hud', 'msg', 'spinBtn', 'bet'); message(`第 ${n + 1} 關：贏 ${level.goal} 顆過關${n === 3 ? '，燈會移動' : ''}`, 5); ready(); }
+function begin(n) { setup(n); show('hud', 'msg', 'spinBtn', 'bet', 'allBtn'); message(`第 ${n + 1} 關：贏 ${level.goal} 顆過關${n === 3 ? '，燈會移動' : ''}`, 5); ready(); }
 function ready() { state = 'ready'; $('spinBtn').disabled = false; V.ball(null); V.lamps([]); board(); }
 // 按「開始」：拿一顆珠子放進發射道，燈跑一下再停
 function spin() {
@@ -36,7 +36,7 @@ function spin() {
   Snd.wake(); state = 'spin'; wait = performance.now() + 500; beep = 0; bet = Math.min(want, balls); balls -= bet; V.heap(balls); G.place(); V.ball(G.ball); $('spinBtn').disabled = true; message(''); board();
 }
 function aim() {
-  state = 'aim'; flash = 0; lights = P.spin(level); moveIn = level.move; V.lamps(lights.on); Snd.beep(true); message(`中了得 ${lights.pay * bet} 顆，按住往下拉`, 4); board();
+  state = 'aim'; flash = 0; lights = P.spin(level); moveIn = level.move; V.lamps(lights.on); Snd.beep(true); message(`中了得 ${lights.pay * bet} 顆，往下拉`, 4); board();
   if (!get('marble-shot')) { $('hand').hidden = false; $('hand').style.cssText = 'left:50%;top:60dvh;margin-left:-23px'; }
 }
 function shoot(power) {
@@ -117,14 +117,22 @@ function tick(now) {
 
 wireSound(Snd);
 $('playBtn').onclick = insert; $('spinBtn').onclick = spin;
-const change = d => { if (state !== 'ready') return; Snd.wake(); want = Math.max(1, Math.min(P.MAX_BET, balls, Math.min(want, balls) + d)); Snd.beep(d > 0); board(); };
-$('moreBtn').onclick = () => change(1); $('lessBtn').onclick = () => change(-1); $('homeBtn').onclick = leave; $('leaveBtn').onclick = leave; $('ranksBtn').onclick = () => showRanks();
+const change = d => { if (state !== 'ready') return; Snd.wake(); want = Math.max(1, Math.min(balls, Math.min(want, balls) + d)); Snd.beep(d > 0); board(); };
+// 按一下加減 1 顆，按住就一直加，越按越快
+for (const [id, d] of [['moreBtn', 1], ['lessBtn', -1]]) {
+  let timer = 0, n = 0; const b = $(id), stop = () => { clearTimeout(timer); timer = 0; };
+  const go = () => { change(d * (n < 8 ? 1 : Math.max(1, Math.round(balls / 40)))); n++; timer = b.disabled ? 0 : setTimeout(go, n === 1 ? 380 : 90); };
+  b.onpointerdown = e => { if (e.button) return; stop(); n = 0; go(); }; for (const k of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(k, stop);
+  b.onclick = e => { if (!e.detail) change(d); };   // 鍵盤
+}
+// 全押；再按一次回到 1 顆
+$('allBtn').onclick = () => { if (state !== 'ready') return; Snd.wake(); want = want >= balls && balls > 1 ? 1 : balls; Snd.beep(want > 1); board(); }; $('homeBtn').onclick = leave; $('leaveBtn').onclick = leave; $('ranksBtn').onclick = () => showRanks();
 $('parkBtn').onclick = () => goTo('./'); onBack(() => goTo('./'));
 $('rulesBtn').onclick = () => $('rules').showModal(); $('rulesOk').onclick = () => $('rules').close();
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('pagehide', () => { if (state !== 'menu') record(); });   // 直接按手機的返回鍵離開，成績也要留下來
 try {
-  V = createMarbleScene(view); const fit = () => { V.resize(); const p = V.toScreen(BUTTON.x, BUTTON.y); $('spinBtn').style.left = `${p.x}px`; $('spinBtn').style.top = `${p.y}px`; const a = V.toScreen(BET.l, BET.y), b = V.toScreen(BET.r, BET.y); $('bet').style.cssText = `left:${a.x}px;top:${a.y}px;width:${b.x - a.x}px`; $('msg').style.top = innerWidth < innerHeight ? `${V.toScreen(0, 0.452).y - 18}px` : ''; }; fit(); addEventListener('resize', fit);
+  V = createMarbleScene(view); const fit = () => { V.resize(); const p = V.toScreen(BUTTON.x, BUTTON.y); $('spinBtn').style.left = `${p.x}px`; $('spinBtn').style.top = `${p.y}px`; const a = V.toScreen(BET.l, BET.y), b = V.toScreen(BET.r, BET.y); $('bet').style.cssText = `left:${a.x}px;top:${a.y}px;width:${b.x - a.x}px`; const c = V.toScreen(ALL.l, ALL.y), d = V.toScreen(ALL.r, ALL.y); $('allBtn').style.cssText = `left:${c.x}px;top:${c.y}px;width:${d.x - c.x}px`; $('msg').style.top = innerWidth < innerHeight ? `${V.toScreen(0, 0.452).y - 18}px` : ''; }; fit(); addEventListener('resize', fit);
   goHome(); requestAnimationFrame(tick); $('loading').remove();
   window.__marble = { P, V, shoot, spin, ranks: ladder.ranks, get G() { return G; }, get state() { return state; }, get lights() { return lights; }, set lights(x) { lights = x; V.lamps(x.on); }, get info() { return { no, balls, won, total, goal: level.goal }; }, give(n) { balls = n; V.heap(n); board(); }, land };   // 測試用
 } catch (e) { console.error(e); $('loading').textContent = '這支手機的瀏覽器開不了 3D 畫面，請更新 Chrome 或 Safari 後再試一次。'; }

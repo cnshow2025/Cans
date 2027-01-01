@@ -24,7 +24,7 @@ export const LAYOUTS = [
 ];
 
 // 每一關：goal 這一關要贏到幾顆；pay 亮幾道 → 中了得幾顆；lit 可能亮幾道（隨機挑一個）；move 燈每隔幾秒往旁邊移一道（0 是不動）
-export const COIN = 10, MAX_BET = 5;   // MAX_BET：加碼，一次最多打幾顆
+export const COIN = 10;
 const PAY = [{ 6: 2, 4: 3, 3: 4, 2: 6, 1: 12 }, { 5: 2, 3: 3, 2: 4, 1: 8 }, { 4: 2, 2: 3, 1: 6 }];
 const LIT = [[6, 6, 4, 4, 3], [6, 4, 4, 3, 2], [4, 4, 3, 3, 2, 1], [5, 5, 3, 3, 2], [5, 3, 3, 2, 2, 1], [4, 4, 2, 2, 1]];
 export function levelOf(n) {

@@ -19,3 +19,9 @@
 @media (orientation: landscape) and (max-height: 520px) { #bet { grid-template-columns: 38px 1fr 38px; font-size: 13px; } #bet b { font-size: 17px; } #bet button { min-height: 34px; } }
 @media (orientation: portrait) { #lv { display: none !important; } }   /* 直拿時燈箱上就有關卡進度 */
 #spinBtn:disabled, #bet.off, #bet.off button { pointer-events: none; }   /* 燈停了以後，從按鈕的位置直接往下拉也可以 */
+/* 全押 */
+#allBtn { position: fixed; transform: translateY(-50%); min-height: 36px; height: 36px; padding: 0; border-radius: 18px; font-size: 17px; font-weight: 900; color: #fff; background: linear-gradient(#ff5a3c, #b3121f); box-shadow: 0 0 0 2px #ffd21f; white-space: nowrap; }
+#allBtn[aria-pressed=true] { background: linear-gradient(#ffe93b, #ff9a00); color: #7a1200; } #allBtn:disabled { pointer-events: none; opacity: .55; }
+#bet b.long { font-size: 18px; } #bet b.longer { font-size: 15px; }
+@media (max-width: 370px), (orientation: landscape) and (max-height: 520px) { #allBtn { min-height: 28px; height: 28px; font-size: 14px; } #bet b.long { font-size: 15px; } #bet b.longer { font-size: 12px; } }
+@media (orientation: landscape) and (max-height: 520px) { #spinBtn { width: 52px; height: 52px; font-size: 16px; } #allBtn { height: 25px; min-height: 25px; } }
