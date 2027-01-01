@@ -4,14 +4,17 @@
 .stack { grid-template-columns: repeat(3, 1fr); } .stack button { font-size: 18px; } .stack .gold { font-size: 25px; }
 #spinBtn { position: fixed; transform: translate(-50%, -50%); width: 78px; height: 78px; min-height: 0; padding: 0; border-radius: 50%; font-size: 22px; font-weight: 900; color: #fff; background: radial-gradient(circle at 38% 30%, #ff8a7a, #e0261c 45%, #a31410); box-shadow: 0 0 0 5px #f2b632, 0 5px 0 4px #6a3a08, 0 8px 14px #000a; }
 #spinBtn:disabled { opacity: 1; filter: saturate(.55) brightness(.75); } #spinBtn:enabled { animation: beat 1s ease-in-out infinite; } #spinBtn:active { transform: translate(-50%, -46%); }
+#bet { position: fixed; transform: translateY(-50%); display: grid; grid-template-columns: 46px 1fr 46px; align-items: center; text-align: center; font-weight: 800; font-size: 17px; white-space: nowrap; border-radius: 23px; background: #06205ce6; box-shadow: 0 0 0 2px #ffd21f; } #bet button { min-height: 42px; padding: 0; border-radius: 21px; font-size: 26px; line-height: 1; background: #ffd21f; color: #5a2400; } #bet button:disabled { opacity: .35; } #bet.more { background: #b3261ef2; } #bet b { font-size: 24px; color: #ffe93b; }
 @keyframes beat { 50% { box-shadow: 0 0 0 5px #fff3a0, 0 5px 0 4px #6a3a08, 0 0 26px 8px #ffd257; } }
 #gauge { left: calc(10px + env(safe-area-inset-left)); right: auto; top: 46dvh; bottom: auto; } #gauge div { height: 140px; } #gauge i { transition: none; }
 #hand { animation-name: pull; } @keyframes pull { 0% { transform: translateY(-4dvh) scale(1.25); opacity: 0; } 20% { transform: translateY(-4dvh) scale(1); opacity: 1; } 70% { transform: translateY(9dvh); opacity: 1; } 85%, 100% { transform: translateY(9dvh) scale(1.5); opacity: 0; } }
 #rules ol { margin: 12px 0; padding-left: 1.3em; text-align: left; font-size: 18px; display: grid; gap: 6px; } #rules li { display: list-item; padding: 0; background: none; border-radius: 0; } #rules p { font-size: 16px; color: #cfc6ea; } dialog { max-height: 94dvh; overflow-y: auto; }
 #home { background: linear-gradient(#1b163300 50%, #1b1633d9 72%); }
-@media (max-width: 370px) { header { gap: 5px; padding-left: 8px; padding-right: 8px; } header button { padding: 0 10px; } #score { padding: 4px 8px; font-size: 15px; } #score b { font-size: 24px; } #spinBtn { width: 66px; height: 66px; font-size: 19px; } }
+@media (max-width: 370px) { header { gap: 5px; padding-left: 8px; padding-right: 8px; } header button { padding: 0 10px; } #score { padding: 4px 8px; font-size: 15px; } #score b { font-size: 24px; } #spinBtn { width: 66px; height: 66px; font-size: 19px; } #bet { grid-template-columns: 40px 1fr 40px; font-size: 14px; } #bet b { font-size: 19px; } #bet button { min-height: 36px; } }
 @media (orientation: landscape) and (max-height: 520px) {
   #msg { top: calc(74px + env(safe-area-inset-top)); left: 12px; max-width: 26vw; margin: 0; } header #score { flex-wrap: wrap; position: static; } .stack { grid-template-columns: 2fr 1fr 1fr 1fr; width: min(100%, 700px); } .stack .gold { grid-column: auto; }
   header #score { position: fixed; left: auto; right: calc(12px + env(safe-area-inset-right)); top: calc(74px + env(safe-area-inset-top)); display: grid; grid-template-columns: auto auto; } #lv { grid-column: 1 / -1; margin: 0; }
   #gauge { left: auto; right: calc(20px + env(safe-area-inset-right)); top: auto; bottom: 14px; } #gauge div { height: 96px; } #rules { width: min(90vw, 640px); } #rules ol { font-size: 16px; gap: 2px; }
 }
+@media (orientation: landscape) and (max-height: 520px) { #bet { grid-template-columns: 38px 1fr 38px; font-size: 13px; } #bet b { font-size: 17px; } #bet button { min-height: 34px; } }
+@media (orientation: portrait) { #lv { display: none !important; } }   /* 直拿時燈箱上就有關卡進度 */

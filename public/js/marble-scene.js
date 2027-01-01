@@ -8,7 +8,7 @@ const K = 5, DEEP = 0.034;   // DEEP：玻璃到檯面的深度
 const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new T.CanvasTexture(c); draw(c.getContext('2d'), w, h); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
 const mat = (color, roughness = 0.5, more = {}) => new T.MeshStandardMaterial({ color, roughness, ...more });
 const X0 = P.LEFT, X1 = P.OUT, LOW = -0.082, BOX = { l: -0.1, r: 0.178, y: -0.137, h: 0.05 };   // LOW：發射道的底；BOX：裝珠子的盒子
-export const BUTTON = { x: -0.16, y: -0.112 };
+export const BUTTON = { x: -0.16, y: -0.112 }, BET = { l: -0.108, r: 0.2, y: -0.038 };   // 開始按鈕、加碼按鈕的位置
 
 export function createMarbleScene(canvas) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -37,7 +37,7 @@ export function createMarbleScene(canvas) {
   // 發射道的隔板、活門
   box(P.RIGHT, P.RIGHT + 0.004, LOW, P.GATE, 0, 0.024, mat('#ffffff', 0.35)); { const L = Math.hypot(P.OUT - P.RIGHT, 0.05), o = add(new T.BoxGeometry(L, 0.002, 0.02), steel, (P.OUT + P.RIGHT) / 2, P.GATE + 0.025, 0.012); o.rotation.z = Math.atan2(0.05, P.OUT - P.RIGHT); }
   // 12 道：黃色隔片、洞、燈
-  box(X0, P.RIGHT, LOW, 0, 0, 0.026, blue); { const t = add(new T.PlaneGeometry(0.4, 0.06), mat(0xffffff, 0.5, { map: canvasTex(1024, 154, (g, w, h) => { g.fillStyle = '#1757c4'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffd21f'; for (let i = 0; i < 24; i++) { g.save(); g.translate(22 + i * 44, 118); g.rotate(i); g.fillRect(-6, -6, 12, 12); g.restore(); } g.font = '900 62px "Noto Sans TC", "PingFang TC", system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText('亮燈的道才算中', w / 2, 58); }) }), 0, -0.038, 0.0265, false); void t; }
+  box(X0, P.RIGHT, LOW, 0, 0, 0.026, blue); add(new T.PlaneGeometry(0.4, 0.06), mat(0xffffff, 0.5, { map: canvasTex(1024, 154, (g, w, h) => { g.fillStyle = '#1757c4'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffd21f'; for (let i = 0; i < 24; i++) { g.save(); g.translate(22 + i * 44, 138); g.rotate(i); g.fillRect(-6, -6, 12, 12); g.restore(); } }) }), 0, -0.038, 0.0265, false);
   const lampOff = new T.Color('#6a6878'), lampOn = new T.Color('#ff0f2c'), lamps = [], halos = [], glow = canvasTex(64, 64, (g) => { const k = g.createRadialGradient(32, 32, 4, 32, 32, 32); k.addColorStop(0, '#ff405080'); k.addColorStop(0.4, '#ff405070'); k.addColorStop(1, '#ff000000'); g.fillStyle = k; g.fillRect(0, 0, 64, 64); });
   for (let i = 0; i <= P.LANES; i++) box(P.LEFT + P.PITCH * i - 0.0015, P.LEFT + P.PITCH * i + 0.0015, 0, P.DIV, 0, 0.024, yellow);
   for (let i = 0; i < P.LANES; i++) {
@@ -93,7 +93,7 @@ export function createMarbleScene(canvas) {
     plunger(pull) { const y = P.FLOOR - pull * 0.032; rodG.position.y = y; const n = spring.children.length, lo = LOW + 0.002, hi = y - 0.007; spring.children.forEach((o, i) => { o.position.y = lo + (hi - lo) * i / (n - 1); }); },
     ball(p, sink = 0) { ball.visible = !!p; if (p) ball.position.set(p.x, p.y, P.R + 0.0015 - sink * 0.03); },
     // 盒子裡有幾顆；多出來的從上面掉下來
-    heap(n) { n = Math.min(MAX, n); for (let i = shown; i < n; i++) { drops[i].h = 0.05; drops[i].v = 0; drops[i].wait = (i - shown) * 0.07; } shown = n; },
+    heap(n) { n = Math.min(MAX, n); for (let i = shown; i < n; i++) { drops[i].h = 0.05; drops[i].v = 0; drops[i].wait = (i - shown) * Math.min(0.07, 1.1 / (n - shown)); } shown = n; },
     hit(lane) { winLane = lane; blink = 1.2; flash = calm ? 0.3 : 1; },
     frame(dt) {
       clock += dt * (calm ? 0.3 : 1); flash *= Math.exp(-dt * 3); blink = Math.max(0, blink - dt); if (!blink) winLane = -1;

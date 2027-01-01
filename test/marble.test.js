@@ -17,3 +17,14 @@ test('彈珠檯：亮的道數和倍數對得上，亮越多倍數越低，後�
   }
   assert.equal(P.levelOf(2).move, 0); assert(P.levelOf(3).move > P.levelOf(6).move);
 });
+test('彈珠檯：珠子幾乎都會先撞到釘子，不會直接掉進洞', () => {
+  for (let l = 0; l < P.LAYOUTS.length; l++) {
+    let few = 0; const N = 500;
+    for (let k = 0; k < N; k++) {
+      const t = P.createTable(l), body = new Set(); t.place(); t.shoot(0.12 + 0.88 * k / N);
+      for (;;) { const s = t.step(); t.pins.forEach((p, i) => { if (!p.cap && Math.hypot(t.ball.x - p.x, t.ball.y - p.y) < P.R + p.r + 0.0006) body.add(i); }); if (s.lane !== undefined || s.back) break; }
+      if (body.size < 2) few++;
+    }
+    assert(few / N < 0.05, `排法 ${l}：${few}`);
+  }
+});

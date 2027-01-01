@@ -119,8 +119,9 @@ export function music(mode) {
 }
 
 // ===== 彈珠檯 =====
-let tick = 0;
-export function pin(force) { if (!ready()) return; const t = ctx.currentTime; if (t - tick < 0.01) return; tick = t; const v = Math.min(0.22, 0.05 + 0.14 * force), f = 2600 + Math.random() * 1500; tone(f, t, 0.16, v, 'sine'); tone(f * 2.76, t, 0.07, v * 0.5); hiss(t, 0.012, v * 0.7, 'highpass', 5000); }
+let pinAt = 0;
+export function tick() { if (ready()) tone(1500, ctx.currentTime, 0.03, 0.07, 'square'); }
+export function pin(force) { if (!ready()) return; const t = ctx.currentTime; if (t - pinAt < 0.01) return; pinAt = t; const v = Math.min(0.22, 0.05 + 0.14 * force), f = 2600 + Math.random() * 1500; tone(f, t, 0.16, v, 'sine'); tone(f * 2.76, t, 0.07, v * 0.5); hiss(t, 0.012, v * 0.7, 'highpass', 5000); }
 export function boing(force) { if (!ready()) return; const t = ctx.currentTime, v = Math.min(0.3, 0.1 + 0.15 * force); tone(260, t, 0.16, v, 'triangle', 420); }
 export function spring(power) { if (!ready()) return; const t = ctx.currentTime; tone(120, t, 0.12, 0.35 + power * 0.2, 'triangle', 60); tone(900, t, 0.25, 0.08 + power * 0.08, 'sawtooth', 380); hiss(t, 0.1, 0.25, 'bandpass', 1600); }
 export function slide() { if (!ready()) return; const t = ctx.currentTime; tone(210, t, 0.09, 0.3, 'triangle', 120); hiss(t, 0.05, 0.25, 'bandpass', 900); }
