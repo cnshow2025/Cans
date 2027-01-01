@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>夜市彈珠檯</title>
+<meta name="theme-color" content="#1b1633">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="hoop.css">
+<link rel="stylesheet" href="marble.css">
+</head>
+<body>
+<canvas id="view" aria-label="彈珠檯，手指按住往下拉，放開就把珠子彈出去"></canvas>
+<header id="hud" hidden>
+  <button id="leaveBtn">離開</button>
+  <div id="score"><em>珠子</em><b id="pts">0</b><span id="lv"></span></div>
+  <button id="soundBtn" aria-pressed="true"></button>
+</header>
+<p id="msg" role="status" hidden></p>
+<div id="pops" aria-hidden="true"></div>
+<div id="gauge" hidden aria-hidden="true"><span>力道</span><div><i id="gaugeBar"></i></div></div>
+<button id="spinBtn" hidden>開始</button>
+<div id="bet" hidden><button id="lessBtn" aria-label="減少">−</button><span id="betText" role="status"></span><button id="moreBtn" aria-label="加碼">＋</button></div>
+<button id="allBtn" hidden>全押</button>
+<div id="hand" hidden aria-hidden="true"></div>
+<div id="coin" hidden aria-hidden="true"><i>10</i></div>
+
+<main id="home" class="screen" hidden>
+  <div class="stack">
+    <button id="playBtn" class="gold"><i class="ten">10</i>投 10 元，開始玩</button>
+    <button id="styleBtn">換機台</button>
+    <button id="ranksBtn">排行榜</button>
+    <button id="rulesBtn">玩法說明</button>
+    <button id="parkBtn">回遊樂園</button>
+  </div>
+</main>
+
+<section id="pick" hidden>
+  <button id="prevBtn" aria-label="上一台">‹</button><button id="nextStyle" aria-label="下一台">›</button>
+  <div id="pickCard"><h2 id="pickName" role="status"></h2><p id="pickText"></p><div id="pickDots" aria-hidden="true"></div><button id="pickOk" class="gold">就用這台</button></div>
+</section>
+
+<section id="result" hidden>
+  <h2 id="resTitle"></h2>
+  <p id="resText"></p>
+  <div id="resBtns">
+    <button id="nextBtn" class="gold"></button>
+    <button id="homeBtn">回首頁</button>
+  </div>
+</section>
+<dialog id="rules">
+  <h2>怎麼玩</h2>
+  <ol>
+    <li>投 10 元，得到 10 顆珠子</li>
+    <li>按「開始」，決定亮哪幾道。亮得越少，中了得越多</li>
+    <li>開始前可以按「＋」加碼，按住會加得更快，「全押」就是全部押下去。中了就乘幾倍，沒中押的全部不見</li>
+    <li>手指按住往下拉，放開就彈出去。拉越多，珠子飛得越左邊</li>
+    <li>掉進亮燈的道就中，贏到的珠子可以繼續打</li>
+    <li>贏滿這一關的珠子數就過關。第 4 關起燈會自己移動</li>
+  </ol>
+  <p>力道太小，珠子會滾回來，不算用掉。珠子用完就結束。</p>
+  <button id="rulesOk" class="gold">知道了</button>
+</dialog>
+<div id="loading">機台開機中…</div>
+<script type="module" src="js/marble.js"></script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>氣墊球</title>
+<meta name="theme-color" content="#1b1633">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="air.css">
+</head>
+<body>
+<canvas id="view" aria-label="氣墊球檯，手指按住推盤拖動，把飛盤打進對面的球門"></canvas>
+<header id="hud" hidden>
+  <button id="leaveBtn">暫停</button>
+  <div id="score" role="status"><span>我</span><b id="p0">0</b><i>:</i><b id="p1">0</b><span id="foe">電腦</span></div>
+  <button id="soundBtn" aria-pressed="true"></button>
+</header>
+<p id="say0" class="say" role="status"></p>
+<p id="say1" class="say" aria-hidden="true"></p>
+
+<main id="home" class="screen" hidden>
+  <div class="stack">
+    <button id="stageBtn" class="gold full">闖關賽<small>連打五個對手，過關得獎品</small></button>
+    <button id="onlineBtn" class="gold">手機連線<small>兩支手機對打</small></button>
+    <button id="duoBtn" class="gold">同機對打<small>一支手機，各坐一頭</small></button>
+    <button id="soloBtn">練習</button>
+    <button id="lookBtn">換檯面</button>
+    <button id="ranksBtn">排行榜</button>
+    <button id="cabinetBtn">獎品櫃</button>
+    <button id="rulesBtn">玩法說明</button>
+    <button id="parkBtn">回遊樂園</button>
+  </div>
+</main>
+
+<section id="levels" class="panel" hidden>
+  <h2>選電腦的程度</h2>
+  <div id="levelBtns"></div>
+  <button id="levelBack">回首頁</button>
+</section>
+<section id="looks" class="panel low" hidden>
+  <h2 id="lookName" role="status"></h2>
+  <p id="lookText"></p>
+  <div class="pair"><button id="otherLook">下一種</button><button id="lookOk" class="gold">就用這個</button></div>
+</section>
+<section id="result" class="panel" hidden>
+  <h2 id="resTitle"></h2>
+  <p id="resText"></p>
+  <button id="againBtn" class="gold">再打一場</button>
+  <button id="homeBtn">回首頁</button>
+</section>
+<dialog id="pause">
+  <h2>暫停</h2>
+  <button id="goOn" class="gold">繼續打</button>
+  <button id="quitGame">不打了</button>
+</dialog>
+<dialog id="rules">
+  <h2>怎麼玩</h2>
+  <ol>
+    <li>手指按在自己的半場拖動，推盤會跟著手指走</li>
+    <li>把飛盤打進對面的球門就得 1 分，先得 7 分的人贏（闖關賽是 5 分）</li>
+    <li>推盤揮得越快，飛盤飛得越快。可以打牆壁反彈</li>
+    <li>多球時間會一次多放 3 顆飛盤，搶著得分</li>
+    <li>被得分的人先發球</li>
+  </ol>
+  <p>闖關賽連打五個對手，輸了就結束，過越多關獎品越大。同機對打時，把手機平放在桌上，兩個人各坐一頭。</p>
+  <button id="rulesOk" class="gold">知道了</button>
+</dialog>
+<div id="loading">檯子充氣中…</div>
+<script src="vendor/peerjs.min.js" defer></script>
+<script src="vendor/qrcode.js" defer></script>
+<script type="module" src="js/air.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "歡樂遊樂園",
+  "short_name": "遊樂園",
+  "description": "手機上的遊樂園：沙包丟罐子、九宮格滾球、夜市投籃機、賓果、夜市彈珠檯",
+  "lang": "zh-Hant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#1b1633",
+  "theme_color": "#1b1633",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

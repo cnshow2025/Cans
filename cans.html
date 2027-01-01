@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>沙包丟罐子</title>
+<meta name="description" content="遊樂場的丟沙包攤位：三個沙包，把罐子全部打下來就得獎">
+<meta name="theme-color" content="#1b1633">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" aria-label="丟沙包的攤位，在畫面上往前滑就會丟出沙包"></canvas>
+<header id="hud" hidden>
+  <button id="leaveBtn">離開</button>
+  <div id="score" aria-live="polite"><b id="down">0</b><span>／<i id="total">6</i> 罐</span></div>
+  <button id="soundBtn" aria-pressed="true"></button>
+</header>
+<p id="msg" role="status" hidden></p>
+<div id="gauge" hidden aria-hidden="true"><span>力道</span><div><i id="gaugeBar"></i></div></div>
+<div id="bags" aria-label="剩下的沙包" hidden></div>
+<div id="hand" hidden aria-hidden="true"></div>
+
+<main id="home" class="screen" hidden>
+  <h1>沙包丟罐子</h1>
+  <div class="stack">
+    <button id="playBtn" class="gold"></button>
+    <button id="levelsBtn">選關卡</button>
+    <button id="onlineBtn">手機連線比賽</button>
+    <button id="matchBtn">輪流比賽</button>
+    <button id="ranksBtn">排行榜</button>
+    <button id="cabinetBtn"></button>
+    <button id="parkBtn">回遊樂園</button>
+  </div>
+</main>
+
+<section id="levels" class="screen sheet" hidden>
+  <h2>選關卡</h2>
+  <p id="runNote"></p>
+  <div id="levelList"></div>
+  <button id="levelsHome">回首頁</button>
+</section>
+
+<section id="result" hidden>
+  <h2 id="resTitle"></h2>
+  <p id="resText"></p>
+  <div id="resBtns">
+    <button id="nextBtn" class="gold"></button>
+    <button id="againBtn">再玩一次</button>
+    <button id="backBtn">選關卡</button>
+  </div>
+</section>
+
+<div id="loading">攤位準備中…</div>
+<script src="vendor/peerjs.min.js" defer></script>
+<script src="vendor/qrcode.js" defer></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>賓果</title>
+<meta name="theme-color" content="#3a1748">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="bingo.css">
+</head>
+<body>
+<div id="back" aria-hidden="true"></div>
+<main id="game" hidden>
+  <div id="rivals"></div>
+  <p id="say" role="status"></p>
+  <div id="boardBox"><div id="board" aria-label="你的盤子"></div></div>
+  <div id="bar"><div id="mine"></div><div id="acts"><button id="tipBtn">提示</button><button id="swapBtn">換一張</button><button id="okBtn" class="gold">開始</button></div></div>
+</main>
+<header id="hud" hidden>
+  <button id="leaveBtn">離開</button>
+  <div id="score"><span id="tick"></span></div>
+  <div id="tools"><button id="pauseBtn" hidden></button><button id="soundBtn" aria-pressed="true"></button></div>
+</header>
+<p id="toast" role="status" hidden></p>
+<main id="home" class="screen" hidden>
+  <h1>賓果</h1>
+  <div class="stack">
+    <button id="playBtn" class="gold">和電腦玩</button>
+    <button id="onlineBtn">手機連線比賽</button>
+    <button id="faceBtn"></button>
+    <button id="rulesBtn">玩法說明</button>
+    <button id="parkBtn">回遊樂園</button>
+  </div>
+</main>
+<dialog id="faces"><h2>選一個人頭</h2><div id="faceList"></div></dialog>
+<dialog id="rules">
+  <h2>賓果怎麼玩</h2>
+  <ul>
+    <li>每人一張 5×5 的盤子，1 到 25 各一格，排法都不同。開始前可以「換一張」</li>
+    <li>輪到你就點一個號碼喊出來，四個人的盤子都會劃掉它</li>
+    <li>橫、直、斜連滿 5 格算一條線，先連成 3 條的贏</li>
+    <li>看不到別人的盤子。名字框變紅色，表示他差一格就贏了</li>
+    <li>贏的人得 3 分，其他人連幾條就得幾分</li>
+  </ul>
+  <button id="rulesOk" class="gold">知道了</button>
+</dialog>
+<div id="loading">盤子準備中…</div>
+<div id="confetti" aria-hidden="true"></div>
+<script src="vendor/peerjs.min.js" defer></script>
+<script src="vendor/qrcode.js" defer></script>
+<script type="module" src="js/bingo.js"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>獎品櫃</title>
+<meta name="theme-color" content="#1b1633">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="cabinet.css">
+</head>
+<body>
+<canvas id="view" aria-label="拿出來看的獎品"></canvas>
+<main id="shelf" class="screen sheet">
+  <h1>獎品櫃</h1>
+  <p id="note"></p>
+  <div id="booths"></div>
+  <button id="back" class="gold">回去</button>
+</main>
+<section id="result" hidden>
+  <h2 id="name"></h2>
+  <p id="from"></p>
+  <button id="close" class="gold">放回櫃子</button>
+</section>
+<div id="loading">櫃子打開中…</div>
+<script type="module" src="js/cabinet.js"></script>
+</body>
+</html>

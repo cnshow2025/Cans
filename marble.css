@@ -1,0 +1,38 @@
+/* 彈珠檯：大部分和投籃機共用 */
+#score, header button { white-space: nowrap; } #score { display: flex; align-items: baseline; gap: 4px; padding: 4px 12px; } #score b { min-width: 0; font-size: 28px; } #lv { margin-left: 8px; }
+#msg { bottom: auto; z-index: 1; background: #1b1633f0; } #score em { font-style: normal; } #lv { display: inline !important; }
+.stack { grid-template-columns: 1fr 1fr; } .stack button { font-size: 18px; } .stack .gold { font-size: 25px; }
+#spinBtn { position: fixed; transform: translate(-50%, -50%); width: 78px; height: 78px; min-height: 0; padding: 0; border-radius: 50%; font-size: 22px; font-weight: 900; color: #fff; background: radial-gradient(circle at 38% 30%, #ff8a7a, #e0261c 45%, #a31410); box-shadow: 0 0 0 5px #f2b632, 0 5px 0 4px #6a3a08, 0 8px 14px #000a; }
+#spinBtn:disabled { opacity: 1; filter: saturate(.55) brightness(.75); } #spinBtn:enabled { animation: beat 1s ease-in-out infinite; } #spinBtn:active { transform: translate(-50%, -46%); }
+#bet { position: fixed; transform: translateY(-50%); display: grid; grid-template-columns: 46px 1fr 46px; align-items: center; text-align: center; font-weight: 800; font-size: 17px; white-space: nowrap; border-radius: 23px; background: #06205ce6; box-shadow: 0 0 0 2px #ffd21f; } #bet button { min-height: 42px; padding: 0; border-radius: 21px; font-size: 26px; line-height: 1; background: #ffd21f; color: #5a2400; } #bet button:disabled { opacity: .35; } #bet.more { background: #b3261ef2; } #bet b { font-size: 24px; color: #ffe93b; }
+@keyframes beat { 50% { filter: brightness(1.3); } }
+#gauge { left: calc(10px + env(safe-area-inset-left)); right: auto; top: 46dvh; bottom: auto; } #gauge div { height: 140px; } #gauge i { transition: none; }
+#hand { animation-name: pull; } @keyframes pull { 0% { transform: translateY(-4dvh) scale(1.25); opacity: 0; } 20% { transform: translateY(-4dvh) scale(1); opacity: 1; } 70% { transform: translateY(9dvh); opacity: 1; } 85%, 100% { transform: translateY(9dvh) scale(1.5); opacity: 0; } }
+#rules ol { margin: 12px 0; padding-left: 1.3em; text-align: left; font-size: 18px; display: grid; gap: 6px; } #rules li { display: list-item; padding: 0; background: none; border-radius: 0; } #rules p { font-size: 16px; color: #cfc6ea; } dialog { max-height: 94dvh; overflow-y: auto; }
+#home { background: linear-gradient(#1b163300 50%, #1b1633d9 72%); }
+@media (max-width: 370px) { header { gap: 5px; padding-left: 8px; padding-right: 8px; } header button { padding: 0 10px; } #score { padding: 4px 8px; font-size: 15px; } #score b { font-size: 24px; } #spinBtn { width: 66px; height: 66px; font-size: 19px; } #bet { grid-template-columns: 40px 1fr 40px; font-size: 14px; } #bet b { font-size: 19px; } #bet button { min-height: 36px; } }
+@media (orientation: landscape) and (max-height: 520px) {
+  #msg { top: calc(74px + env(safe-area-inset-top)); left: 12px; max-width: 26vw; margin: 0; } header #score { flex-wrap: wrap; position: static; } .stack { grid-template-columns: 1.9fr 1fr 1fr 1fr 1fr; width: min(100%, 780px); } .stack .gold { grid-column: auto; }
+  header #score { position: fixed; left: auto; right: calc(12px + env(safe-area-inset-right)); top: calc(74px + env(safe-area-inset-top)); display: grid; grid-template-columns: auto auto; } #lv { grid-column: 1 / -1; margin: 0; }
+  #gauge { left: auto; right: calc(20px + env(safe-area-inset-right)); top: auto; bottom: 14px; } #gauge div { height: 96px; } #rules { width: min(90vw, 640px); } #rules ol { font-size: 16px; gap: 2px; }
+}
+@media (orientation: landscape) and (max-height: 520px) { #bet { grid-template-columns: 38px 1fr 38px; font-size: 13px; } #bet b { font-size: 17px; } #bet button { min-height: 34px; } }
+@media (orientation: portrait) { #lv { display: none !important; } }   /* 直拿時燈箱上就有關卡進度 */
+#spinBtn:disabled, #bet.off, #bet.off button { pointer-events: none; }   /* 燈停了以後，從按鈕的位置直接往下拉也可以 */
+/* 全押 */
+#allBtn { position: fixed; transform: translateY(-50%); min-height: 36px; height: 36px; padding: 0; border-radius: 18px; font-size: 17px; font-weight: 900; color: #fff; background: linear-gradient(#ff5a3c, #b3121f); box-shadow: 0 0 0 2px #ffd21f; white-space: nowrap; }
+#allBtn[aria-pressed=true] { background: linear-gradient(#ffe93b, #ff9a00); color: #7a1200; } #allBtn:disabled { pointer-events: none; opacity: .55; }
+#bet b.long { font-size: 18px; } #bet b.longer { font-size: 15px; }
+@media (max-width: 370px), (orientation: landscape) and (max-height: 520px) { #allBtn { min-height: 28px; height: 28px; font-size: 14px; } #bet b.long { font-size: 15px; } #bet b.longer { font-size: 12px; } }
+@media (orientation: landscape) and (max-height: 520px) { #spinBtn { width: 52px; height: 52px; font-size: 16px; } #allBtn { height: 25px; min-height: 25px; } }
+/* 換機台 */
+#pick { position: fixed; inset: 0; touch-action: none; } #pick > button { position: absolute; z-index: 1; top: 42dvh; width: 52px; height: 72px; padding: 0 0 6px; font-size: 44px; line-height: 1; background: #1b1633d9; } #prevBtn { left: 6px; } #nextStyle { right: 6px; }
+#pickCard { position: absolute; left: 0; right: 0; bottom: 0; display: grid; justify-items: center; padding: 30px 16px calc(14px + env(safe-area-inset-bottom)); text-align: center; background: linear-gradient(#0e0a1e00, #0e0a1ef2 26%); } #pickCard h2 { font-size: 30px; } #pickCard p { font-size: 17px; } #pickCard button { width: min(100%, 420px); min-height: 60px; font-size: 22px; }
+#pickDots { display: flex; gap: 10px; margin: 8px 0 12px; } #pickDots i { width: 10px; height: 10px; border-radius: 5px; background: #ffffff45; } #pickDots .on { width: 26px; background: #ffd257; }
+@media (orientation: landscape) and (max-height: 520px) { #pickCard { left: auto; width: 32vw; top: 0; align-content: center; padding: 10px 70px 10px 8px; background: none; } #pickCard h2 { font-size: 24px; } #pickCard p { font-size: 15px; } #pickCard button { min-height: 50px; font-size: 18px; } #nextStyle { right: 8px; } #prevBtn { left: 20vw; } }
+/* 按鈕跟著機台換顏色 */
+[data-style=wood] #spinBtn { background: radial-gradient(circle at 38% 30%, #e0705a, #b02a1a 50%, #7a1408); box-shadow: 0 0 0 5px #c98f4e, 0 5px 0 4px #4a260c, 0 8px 14px #000a; } [data-style=wood] #bet { background: #5a300ef2; box-shadow: 0 0 0 2px #e6c48c; } [data-style=wood] #bet.more { background: #9a2414f2; } [data-style=wood] #bet button { background: #e6c48c; color: #4a220a; } [data-style=wood] #allBtn { background: linear-gradient(#c8402a, #8a1a10); box-shadow: 0 0 0 2px #e6c48c; }
+[data-style=retro] #spinBtn { background: radial-gradient(circle at 38% 30%, #ffc08a, #ff7a1c 48%, #c84a08); box-shadow: 0 0 0 5px #eef2f6, 0 5px 0 4px #7a8690, 0 8px 14px #000a; } [data-style=retro] #bet { background: #0f5a58f2; box-shadow: 0 0 0 2px #eef2f6; } [data-style=retro] #bet.more { background: #c8480cf2; } [data-style=retro] #bet button { background: #fff8e8; color: #0f5a58; } [data-style=retro] #allBtn { background: linear-gradient(#1fb0aa, #0f6a68); box-shadow: 0 0 0 2px #eef2f6; }
+[data-style=neon] #spinBtn { background: radial-gradient(circle, #3a0a4a, #12041e); box-shadow: 0 0 0 4px #ff2bd6, 0 0 22px #ff2bd6, inset 0 0 14px #ff2bd6; } [data-style=neon] #bet { background: #0a0626f2; box-shadow: 0 0 0 2px #19e3ff, 0 0 10px #19e3ff90; } [data-style=neon] #bet.more { background: #4a0a5af2; } [data-style=neon] #bet button { background: #19e3ff; color: #03121a; } [data-style=neon] #allBtn { background: #2a0a4a; box-shadow: 0 0 0 2px #ff2bd6, 0 0 12px #ff2bd690; }
+[data-style] #allBtn[aria-pressed=true] { background: linear-gradient(#ffe93b, #ff9a00); }
+@media (orientation: landscape) and (max-height: 520px) { #home #playBtn { font-size: 19px; white-space: nowrap; padding: 0 6px; gap: 6px; } }
