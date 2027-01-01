@@ -136,3 +136,16 @@ export function spring(power) { if (!ready()) return; const t = ctx.currentTime;
 export function slide() { if (!ready()) return; const t = ctx.currentTime; tone(210, t, 0.09, 0.3, 'triangle', 120); hiss(t, 0.05, 0.25, 'bandpass', 900); }
 // 贏到的珠子一顆一顆掉進盒子
 export function payout(n) { if (!ready()) return; const t = ctx.currentTime; for (let i = 0; i < n; i++) { const a = t + 0.15 + i * 0.07, f = 2100 + Math.random() * 1400; if (look === 'wood') { tone(1500 + Math.random() * 900, a, 0.06, 0.16, 'triangle'); hiss(a, 0.02, 0.2, 'bandpass', 2600); continue; } if (look === 'neon') { tone(523 * 2 ** ([0, 3, 7, 10, 12, 15][i % 6] / 12), a, 0.16, 0.13, 'sawtooth'); continue; } tone(f, a, 0.1, 0.12); hiss(a, 0.03, 0.22, 'highpass', 3200); tone(523 * 2 ** ([0, 4, 7, 12][i % 4] / 12), a, 0.12, 0.09, 'square'); } }
+
+// ===== 氣墊球 =====
+let puckAt = 0, blow = null;
+export function puck(force, two) { if (!ready()) return; const t = ctx.currentTime; if (t - puckAt < 0.015) return; puckAt = t; const v = Math.min(0.55, 0.12 + 0.14 * force), f = two ? 1900 : 1350; tone(f + Math.random() * 150, t, 0.05, v, 'triangle', f * 0.75); hiss(t, 0.02, v * 0.9, 'highpass', 3200); tone(240, t, 0.05, v * 0.6, 'sine', 140); }
+export function cushion(force) { if (!ready()) return; const t = ctx.currentTime; if (t - puckAt < 0.015) return; puckAt = t; const v = Math.min(0.4, 0.06 + 0.11 * force); tone(720, t, 0.045, v, 'triangle', 520); hiss(t, 0.018, v * 0.7, 'bandpass', 2400); }
+export function goal(good) { if (!ready()) return; const t = ctx.currentTime; tone(150, t, 0.18, 0.5, 'sine', 60); hiss(t, 0.14, 0.3, 'lowpass', 900); (good ? [659, 880, 1175, 1568] : [440, 349, 262]).forEach((f, i) => tone(f, t + 0.1 + i * 0.09, 0.26, 0.15, 'square')); }
+export function siren() { if (!ready()) return; const t = ctx.currentTime; for (let i = 0; i < 4; i++) { tone(620, t + i * 0.3, 0.15, 0.13, 'sawtooth', 1180); tone(1180, t + 0.15 + i * 0.3, 0.15, 0.13, 'sawtooth', 620); } }
+// 檯子吹氣的聲音，很小聲。1 開、0 關
+export function air(v) {
+  if (!ctx) return;
+  if (!blow) { if (!v) return; const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(); blow = ctx.createGain(); s.buffer = noise; s.loop = true; f.type = 'bandpass'; f.frequency.value = 480; f.Q.value = 0.5; blow.gain.value = 0; s.connect(f).connect(blow).connect(out); s.start(); }
+  blow.gain.setTargetAtTime(v && on ? 0.018 : 0, ctx.currentTime, 0.15);
+}

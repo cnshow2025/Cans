@@ -27,6 +27,7 @@ if (Number(get('hoop-best'))) $('hoopBest').textContent = `最高 ${get('hoop-be
 
 document.querySelectorAll('a[href]').forEach(a => { a.onclick = e => { e.preventDefault(); goTo(a.getAttribute('href')); }; });
 if (Number(get('marble-stage'))) $('marbleBest').textContent = `最多過 ${get('marble-stage')} 關`;
+try { const w = JSON.parse(get('air-wins')) || {}, k = ['hard', 'normal', 'easy'].find(x => w[x]); if (k) $('airBest').textContent = `贏過${{ hard: '高手', normal: '普通', easy: '簡單' }[k]}電腦 ${w[k]} 次`; } catch {}
 if (Number(get('bingo-wins'))) $('bingoBest').textContent = `贏過 ${get('bingo-wins')} 局`;
 
 // 結束遊戲：瀏覽器不一定准網頁關掉自己，關不掉就說明怎麼關
