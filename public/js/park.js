@@ -26,6 +26,7 @@ if (get('roll-best') !== null) $('rollBest').textContent = best >= 10 ? `最佳�
 if (Number(get('hoop-best'))) $('hoopBest').textContent = `最高 ${get('hoop-best')} 分${Number(get('hoop-stage')) ? `，過了 ${get('hoop-stage')} 關` : ''}`;
 
 document.querySelectorAll('a[href]').forEach(a => { a.onclick = e => { e.preventDefault(); goTo(a.getAttribute('href')); }; });
+if (Number(get('marble-stage'))) $('marbleBest').textContent = `最多過 ${get('marble-stage')} 關`;
 if (Number(get('bingo-wins'))) $('bingoBest').textContent = `贏過 ${get('bingo-wins')} 局`;
 
 // 結束遊戲：瀏覽器不一定准網頁關掉自己，關不掉就說明怎麼關
