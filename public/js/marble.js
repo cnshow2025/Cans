@@ -1,6 +1,6 @@
 // 夜市彈珠檯的流程
 import * as P from './marble-physics.js';
-import { createMarbleScene, BUTTON, BET, ALL } from './marble-scene.js';
+import { createMarbleScene, BUTTON, BET, ALL, STYLES } from './marble-scene.js';
 import * as Snd from './sound.js';
 import { createBoard } from './board.js';
 import { autoUpdate, goTo, onBack } from './pwa.js';
@@ -9,7 +9,7 @@ import { $, screens, wireSound } from './ui.js';
 const get = k => { try { return localStorage.getItem(k); } catch { return null; } }, set = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, buzz = p => { if (navigator.vibrate) navigator.vibrate(p); };
 const ladder = createBoard({ key: 'marble-ranks', who: '這次是誰打的？', again: '投 10 元，再來一場', empty: '還沒有成績，打一場試試看', detail: e => e.stage && `過 ${e.stage} 關`, onAgain: () => insert(), onHome: () => goHome() });
-const show = screens('home', 'ranks', 'hud', 'msg', 'gauge', 'hand', 'coin', 'spinBtn', 'bet', 'allBtn', 'result');
+const show = screens('home', 'ranks', 'hud', 'msg', 'gauge', 'hand', 'coin', 'spinBtn', 'bet', 'allBtn', 'result', 'pick');
 // state：menu 首頁、coin 投幣、ready 等按開始、spin 燈在跑、aim 拉桿、fly 珠子在飛、fall 掉進洞裡、pay 結算、end 結束或過關
 let V, G, state = 'menu', wait = 0, lights = { on: [], pay: 0 }, pull = 0, finger = null, startY = 0, room = 1, sink = null, moveIn = 0, beep = 0, note = 0, want = 1, bet = 1, flash = 0;   // want 想一次打幾顆、bet 這一次真的打幾顆
 let no = 0, level = P.levelOf(0), balls = 0, won = 0, total = 0, done = null;   // no 第幾關、won 這一關贏到幾顆、total 全部贏到幾顆、done 已經記進排行榜的那一筆
@@ -128,11 +128,29 @@ for (const [id, d] of [['moreBtn', 1], ['lessBtn', -1]]) {
 // 全押；再按一次回到 1 顆
 $('allBtn').onclick = () => { if (state !== 'ready') return; Snd.wake(); want = want >= balls && balls > 1 ? 1 : balls; Snd.beep(want > 1); board(); }; $('homeBtn').onclick = leave; $('leaveBtn').onclick = leave; $('ranksBtn').onclick = () => showRanks();
 $('parkBtn').onclick = () => goTo('./'); onBack(() => goTo('./'));
+
+// 按鈕要對準機台上的位置
+function place() { const p = V.toScreen(BUTTON.x, BUTTON.y); $('spinBtn').style.left = `${p.x}px`; $('spinBtn').style.top = `${p.y}px`; const a = V.toScreen(BET.l, BET.y), b = V.toScreen(BET.r, BET.y); $('bet').style.cssText = `left:${a.x}px;top:${a.y}px;width:${b.x - a.x}px`; const c = V.toScreen(ALL.l, ALL.y), d = V.toScreen(ALL.r, ALL.y); $('allBtn').style.cssText = `left:${c.x}px;top:${c.y}px;width:${d.x - c.x}px`; $('msg').style.top = innerWidth < innerHeight ? `${V.toScreen(0, 0.452).y - 18}px` : ''; }
+
+// ===== 換機台：左右滑，或按兩邊的箭頭 =====
+const ids = Object.keys(STYLES); let look = '';
+function wear(id, dir = 0) {
+  look = V.style(id, dir); Snd.marbleStyle(look); document.body.dataset.style = look; place();
+  $('pickName').textContent = STYLES[look].name; $('pickText').textContent = STYLES[look].text;
+  $('pickDots').replaceChildren(...ids.map(i => { const e = document.createElement('i'); if (i === look) e.className = 'on'; return e; }));
+}
+function turn(d) { Snd.wake(); wear(ids[(ids.indexOf(look) + d + ids.length) % ids.length], d); Snd.pin(0.8); }
+function closePick() { set('marble-style', look); show('home'); }
+$('styleBtn').onclick = () => { Snd.wake(); show('pick'); };
+$('prevBtn').onclick = () => turn(-1); $('nextStyle').onclick = () => turn(1); $('pickOk').onclick = closePick;
+let swipeX = null;
+$('pick').addEventListener('pointerdown', e => { swipeX = e.clientX; });
+$('pick').addEventListener('pointerup', e => { if (swipeX !== null && Math.abs(e.clientX - swipeX) > 45) turn(e.clientX < swipeX ? 1 : -1); swipeX = null; });
 $('rulesBtn').onclick = () => $('rules').showModal(); $('rulesOk').onclick = () => $('rules').close();
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('pagehide', () => { if (state !== 'menu') record(); });   // 直接按手機的返回鍵離開，成績也要留下來
 try {
-  V = createMarbleScene(view); const fit = () => { V.resize(); const p = V.toScreen(BUTTON.x, BUTTON.y); $('spinBtn').style.left = `${p.x}px`; $('spinBtn').style.top = `${p.y}px`; const a = V.toScreen(BET.l, BET.y), b = V.toScreen(BET.r, BET.y); $('bet').style.cssText = `left:${a.x}px;top:${a.y}px;width:${b.x - a.x}px`; const c = V.toScreen(ALL.l, ALL.y), d = V.toScreen(ALL.r, ALL.y); $('allBtn').style.cssText = `left:${c.x}px;top:${c.y}px;width:${d.x - c.x}px`; $('msg').style.top = innerWidth < innerHeight ? `${V.toScreen(0, 0.452).y - 18}px` : ''; }; fit(); addEventListener('resize', fit);
+  V = createMarbleScene(view); wear(get('marble-style') || 'cat'); addEventListener('resize', () => { V.resize(); place(); });
   goHome(); requestAnimationFrame(tick); $('loading').remove();
   window.__marble = { P, V, shoot, spin, ranks: ladder.ranks, get G() { return G; }, get state() { return state; }, get lights() { return lights; }, set lights(x) { lights = x; V.lamps(x.on); }, get info() { return { no, balls, won, total, goal: level.goal }; }, give(n) { balls = n; V.heap(n); board(); }, land };   // 測試用
 } catch (e) { console.error(e); $('loading').textContent = '這支手機的瀏覽器開不了 3D 畫面，請更新 Chrome 或 Safari 後再試一次。'; }

@@ -31,11 +31,17 @@
 <main id="home" class="screen" hidden>
   <div class="stack">
     <button id="playBtn" class="gold"><i class="ten">10</i>投 10 元，開始玩</button>
+    <button id="styleBtn">換機台</button>
     <button id="ranksBtn">排行榜</button>
     <button id="rulesBtn">玩法說明</button>
     <button id="parkBtn">回遊樂園</button>
   </div>
 </main>
+
+<section id="pick" hidden>
+  <button id="prevBtn" aria-label="上一台">‹</button><button id="nextStyle" aria-label="下一台">›</button>
+  <div id="pickCard"><h2 id="pickName" role="status"></h2><p id="pickText"></p><div id="pickDots" aria-hidden="true"></div><button id="pickOk" class="gold">就用這台</button></div>
+</section>
 
 <section id="result" hidden>
   <h2 id="resTitle"></h2>

@@ -121,9 +121,18 @@ export function music(mode) {
 // ===== 彈珠檯 =====
 let pinAt = 0;
 export function tick() { if (ready()) tone(1500, ctx.currentTime, 0.03, 0.07, 'square'); }
-export function pin(force) { if (!ready()) return; const t = ctx.currentTime; if (t - pinAt < 0.01) return; pinAt = t; const v = Math.min(0.22, 0.05 + 0.14 * force), f = 2600 + Math.random() * 1500; tone(f, t, 0.16, v, 'sine'); tone(f * 2.76, t, 0.07, v * 0.5); hiss(t, 0.012, v * 0.7, 'highpass', 5000); }
-export function boing(force) { if (!ready()) return; const t = ctx.currentTime, v = Math.min(0.3, 0.1 + 0.15 * force); tone(260, t, 0.16, v, 'triangle', 420); }
+let look = 'cat';
+export function marbleStyle(id) { look = id; }   // 每種機台的聲音不一樣
+export function pin(force) {
+  if (!ready()) return;
+  const t = ctx.currentTime; if (t - pinAt < 0.01) return; pinAt = t;
+  const v = Math.min(0.22, 0.05 + 0.14 * force), r = Math.random();
+  if (look === 'wood') { tone(1150 + r * 500, t, 0.05, v * 1.3, 'triangle', 800); hiss(t, 0.02, v * 1.1, 'bandpass', 2200); return; }   // 玻璃珠敲鐵釘，叩叩聲
+  if (look === 'neon') { tone([659, 784, 988, 1175, 1319][Math.floor(r * 5)], t, 0.14, v * 0.8, 'square'); tone([1319, 1568, 1976][Math.floor(r * 3)], t + 0.03, 0.18, v * 0.5, 'sine'); return; }
+  const f = (look === 'retro' ? 3300 : 2600) + r * 1500; tone(f, t, look === 'retro' ? 0.1 : 0.16, v, 'sine'); tone(f * 2.76, t, 0.07, v * 0.5); hiss(t, 0.012, v * 0.7, 'highpass', 5000);
+}
+export function boing(force) { if (!ready()) return; const t = ctx.currentTime, v = Math.min(0.3, 0.1 + 0.15 * force); if (look === 'wood') tone(300, t, 0.09, v * 1.3, 'triangle', 190); else if (look === 'neon') tone(196, t, 0.2, v * 0.7, 'sawtooth', 784); else tone(260, t, 0.16, v, 'triangle', 420); }
 export function spring(power) { if (!ready()) return; const t = ctx.currentTime; tone(120, t, 0.12, 0.35 + power * 0.2, 'triangle', 60); tone(900, t, 0.25, 0.08 + power * 0.08, 'sawtooth', 380); hiss(t, 0.1, 0.25, 'bandpass', 1600); }
 export function slide() { if (!ready()) return; const t = ctx.currentTime; tone(210, t, 0.09, 0.3, 'triangle', 120); hiss(t, 0.05, 0.25, 'bandpass', 900); }
 // 贏到的珠子一顆一顆掉進盒子
-export function payout(n) { if (!ready()) return; const t = ctx.currentTime; for (let i = 0; i < n; i++) { const a = t + 0.15 + i * 0.07, f = 2100 + Math.random() * 1400; tone(f, a, 0.1, 0.12); hiss(a, 0.03, 0.22, 'highpass', 3200); tone(523 * 2 ** ([0, 4, 7, 12][i % 4] / 12), a, 0.12, 0.09, 'square'); } }
+export function payout(n) { if (!ready()) return; const t = ctx.currentTime; for (let i = 0; i < n; i++) { const a = t + 0.15 + i * 0.07, f = 2100 + Math.random() * 1400; if (look === 'wood') { tone(1500 + Math.random() * 900, a, 0.06, 0.16, 'triangle'); hiss(a, 0.02, 0.2, 'bandpass', 2600); continue; } if (look === 'neon') { tone(523 * 2 ** ([0, 3, 7, 10, 12, 15][i % 6] / 12), a, 0.16, 0.13, 'sawtooth'); continue; } tone(f, a, 0.1, 0.12); hiss(a, 0.03, 0.22, 'highpass', 3200); tone(523 * 2 ** ([0, 4, 7, 12][i % 4] / 12), a, 0.12, 0.09, 'square'); } }
