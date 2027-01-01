@@ -2,14 +2,18 @@
 import * as T from '../vendor/three.js';
 import * as P from './air-physics.js';
 import { createParty } from './party.js';
+import { grain } from './marble-art.js';
 
 const { A, B, C, GOAL, R, M } = P, RAIL = 0.085, FONT = 'system-ui, "Noto Sans TC", "PingFang TC", sans-serif';
 const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new T.CanvasTexture(c); draw(c.getContext('2d'), w, h); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
 const mat = (color, roughness = 0.5, more = {}) => new T.MeshStandardMaterial({ color, roughness, ...more }), flat = (color, more = {}) => new T.MeshBasicMaterial({ color, toneMapped: false, ...more });
 export const LOOKS = {
-  wave: { name: '海浪', text: '藍白浪花，淺色檯面看得最清楚', tube: '#19d3ff', body: '#a9d8f6', corner: '#1c62d8', knob: ['#ffc21a', '#f4f8ff'], puck: ['#ff3b30', '#ff8a00', '#8a2be2', '#00a85a'], digit: ['#0b3a86', 0.5], light: 1.5 },
-  maze: { name: '迷宮', text: '黑底螢光線條，燈光最亮', tube: '#ff3d9a', body: '#e0307c', corner: '#1a1020', knob: ['#ff7a1c', '#19d8c0'], puck: ['#ffe93b', '#ff5ad0', '#4dff7a', '#ff8a3c'], digit: ['#ffffff', 0.62], light: 1.1 },
+  wave: { name: '海浪', text: '藍白浪花，淺色檯面看得最清楚', under: '#1b4fa8', tube: '#19d3ff', body: '#a9d8f6', corner: '#1c62d8', knob: ['#ffc21a', '#f4f8ff'], puck: ['#ff3b30', '#ff8a00', '#8a2be2', '#00a85a'], digit: ['#0b3a86', 0.5], light: 1.5 },
+  maze: { name: '迷宮', text: '黑底螢光線條，燈光最亮', glow: true, under: '#15101c', tube: '#ff3d9a', body: '#e0307c', corner: '#1a1020', knob: ['#ff7a1c', '#19d8c0'], puck: ['#ffe93b', '#ff5ad0', '#4dff7a', '#ff8a3c'], digit: ['#ffffff', 0.62], light: 1.1 },
+  retro: { name: '復古', text: '木頭檯身、黃燈泡，七〇年代彩虹條紋', wood: true, bulbs: true, under: '#4a260f', tube: '#ffb52e', body: '#8a4a22', corner: '#e9e4d6', metal: true, knob: ['#d8432f', '#1f8f8a'], puck: ['#2a2018', '#d8432f', '#1f8f8a', '#e08a1e'], digit: ['#5a2a12', 0.6], light: 1.45 },
+  future: { name: '未來', text: '深色玻璃、六角格和光環，飛盤會發光', glow: true, under: '#05070f', tube: '#7a5cff', body: '#2a3147', corner: '#9fb0cc', metal: true, knob: ['#19e3ff', '#c86bff'], puck: ['#f2ffff', '#19e3ff', '#ff5ad0', '#b6ff4d'], digit: ['#9ff4ff', 0.7], light: 1 },
 };
+const FLOORS = { wave: ['#0e1230', '#1d5fd0', '#a02a78', '#7a2a9a', '#c03a70'], maze: ['#160c22', '#7a1f6a', '#2a3a9a', '#1f6a8a', '#a02a50'], retro: ['#24140c', '#8a4a1a', '#a0661f', '#7a2f1a', '#2f6a5a'], future: ['#03040c', '#2a2a9a', '#127a9a', '#5a1f9a', '#1f3fa0'] };
 
 // ===== 檯面的圖案，自己畫的 =====
 function holes(g, w, h, c) { g.fillStyle = c; for (let y = 22; y < h; y += 44) for (let x = 22; x < w; x += 44) { g.beginPath(); g.arc(x, y, 2.6, 0, 7); g.fill(); } }
@@ -41,11 +45,42 @@ function mazeArt(g, w, h) {
   half('#35e06a', '#8dffae'); g.save(); g.translate(w, h); g.rotate(Math.PI); half('#ff4a9e', '#ffb0d6'); g.restore();
   lines(g, w, h, '#ffe93b', '#0c0a14'); holes(g, w, h, '#ffffff14');
 }
-// 中線、中圈、球門前的半圓，中間一個閃電飛盤
-function lines(g, w, h, c, bg) {
-  const u = w / (2 * A); g.strokeStyle = c; g.lineWidth = 12; g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke(); for (const y of [0, h]) { g.beginPath(); g.arc(w / 2, y, (GOAL + 0.05) * u, 0, 7); g.stroke(); }
-  g.fillStyle = bg; g.beginPath(); g.arc(w / 2, h / 2, 118, 0, 7); g.fill(); g.stroke(); g.fillStyle = c; g.save(); g.translate(w / 2, h / 2); for (let i = 0; i < 2; i++) { g.rotate(Math.PI); g.beginPath(); g.moveTo(18, -82); g.lineTo(-46, 12); g.lineTo(0, 10); g.lineTo(0, -10); g.closePath(); g.fill(); } g.restore();
+// 復古：米色檯面、彩虹條紋、中間一顆大星星
+function retroArt(g, w, h) {
+  g.fillStyle = '#f0dfb8'; g.fillRect(0, 0, w, h); const S = ['#c8401f', '#e0782a', '#efb03a', '#2f9a8a', '#1f5f6a'];
+  const half = () => {
+    // 從左邊進來，繞過球門上方，再從右邊出去的彩虹
+    g.lineWidth = 34; S.forEach((c, i) => { const r = 0.43 * w - i * 34; g.strokeStyle = c; g.beginPath(); g.moveTo(w / 2 - r, h + 10); g.lineTo(w / 2 - r, h - 150); g.arc(w / 2, h - 150, r, Math.PI, 0); g.lineTo(w / 2 + r, h + 10); g.stroke(); });
+    for (const [x, y, r, c] of [[0.13, 0.66, 52, S[0]], [0.87, 0.66, 52, S[3]], [0.24, 0.585, 26, S[2]], [0.76, 0.585, 26, S[1]]]) { g.fillStyle = c; star5(g, x * w, y * h, r); }
+  };
+  // 中間往外散開的光芒
+  g.save(); g.beginPath(); g.rect(0, h * 0.3, w, h * 0.4); g.clip(); g.translate(w / 2, h / 2); for (let i = 0; i < 28; i++) { g.rotate(Math.PI / 14); g.fillStyle = i % 2 ? '#e6cd96' : '#f0dfb8'; g.beginPath(); g.moveTo(0, 0); g.lineTo(-w * 0.1, -w * 0.9); g.lineTo(w * 0.1, -w * 0.9); g.fill(); } g.restore();
+  for (const r of [0, Math.PI]) { g.save(); g.translate(w / 2, h / 2); g.rotate(r); g.translate(-w / 2, -h / 2); half(); g.restore(); }
+  for (let i = 0; i < 60; i++) { g.strokeStyle = '#8a5a2a22'; g.lineWidth = 2; const x = (i * 191) % w, y = (i * 353) % h; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 30 + i % 40, y + (i % 7) * 6 - 18); g.stroke(); }   // 打久了的刮痕
+  lines(g, w, h, '#8a2f16', '#f6e9c8', () => star5(g, 0, 0, 88)); holes(g, w, h, '#5a2a1240');
 }
+function star5(g, x, y, r) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * 0.42 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fill(); }
+// 未來：深色玻璃、六角格、電路和光環
+function futureArt(g, w, h) {
+  let k = g.createRadialGradient(w / 2, h / 2, 60, w / 2, h / 2, h * 0.6); k.addColorStop(0, '#1b2a5c'); k.addColorStop(0.55, '#0c1230'); k.addColorStop(1, '#060818'); g.fillStyle = k; g.fillRect(0, 0, w, h);
+  const q = 46, dx = q * Math.sqrt(3); g.lineWidth = 2.5; for (let j = 0, y = 0; y < h + q; y += q * 1.5, j++) for (let i = 0, x = j % 2 ? dx / 2 : 0; x < w + dx; x += dx, i++) { g.beginPath(); for (let a = 0; a < 6; a++) g.lineTo(x + Math.cos(a * Math.PI / 3 + Math.PI / 6) * (q - 3), y + Math.sin(a * Math.PI / 3 + Math.PI / 6) * (q - 3)); g.closePath(); const n = (i * 7 + j * 13) % 17; if (n === 0 || n === 5) { g.fillStyle = y > h / 2 ? '#19e3ff26' : '#c86bff26'; g.fill(); } g.strokeStyle = '#6f8cff2e'; g.stroke(); }
+  const half = c => {
+    g.strokeStyle = c; g.shadowColor = c; g.shadowBlur = 22; g.lineCap = 'round'; g.lineWidth = 7;
+    for (const m of [1, -1]) { g.save(); g.translate(w / 2, 0); g.scale(m, 1); for (const [a, b, d] of [[440, 0.56, 0.7], [400, 0.6, 0.76], [360, 0.66, 0.82]]) { g.beginPath(); g.moveTo(a, h * b); g.lineTo(a, h * d); g.lineTo(a - 90, h * d + 90); g.stroke(); g.fillStyle = c; g.beginPath(); g.arc(a - 90, h * d + 90, 11, 0, 7); g.arc(a, h * b, 11, 0, 7); g.fill(); } g.restore(); }
+    g.lineWidth = 5; for (const r of [236, 262]) { g.setLineDash(r === 262 ? [34, 22] : []); g.beginPath(); g.arc(w / 2, h, r + 30, Math.PI, 0); g.stroke(); } g.setLineDash([]); g.shadowBlur = 0;
+  };
+  half('#19e3ff'); g.save(); g.translate(w, h); g.rotate(Math.PI); half('#c86bff'); g.restore();
+  g.shadowColor = '#8fb4ff'; g.shadowBlur = 24; g.strokeStyle = '#8fb4ff'; g.lineWidth = 6; for (const [r, d] of [[168, [60, 26]], [206, [10, 18]], [236, [150, 60]]]) { g.setLineDash(d); g.beginPath(); g.arc(w / 2, h / 2, r, 0, 7); g.stroke(); } g.setLineDash([]); g.shadowBlur = 0;
+  lines(g, w, h, '#bfe0ff', '#0a1030', () => { for (let i = 0; i < 3; i++) { g.rotate(Math.PI / 3); g.beginPath(); g.ellipse(0, 0, 84, 28, 0, 0, 7); g.lineWidth = 8; g.stroke(); } g.beginPath(); g.arc(0, 0, 17, 0, 7); g.fill(); }); holes(g, w, h, '#ffffff18');
+}
+const ARTS = { wave: waveArt, maze: mazeArt, retro: retroArt, future: futureArt };
+// 中線、中圈、球門前的半圓，中間一個閃電飛盤
+function lines(g, w, h, c, bg, badge) {
+  const u = w / (2 * A); g.strokeStyle = c; g.lineWidth = 12; g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke(); for (const y of [0, h]) { g.beginPath(); g.arc(w / 2, y, (GOAL + 0.05) * u, 0, 7); g.stroke(); }
+  g.fillStyle = bg; g.beginPath(); g.arc(w / 2, h / 2, 118, 0, 7); g.fill(); g.stroke(); g.fillStyle = c; g.save(); g.translate(w / 2, h / 2); if (badge) badge(); else for (let i = 0; i < 2; i++) { g.rotate(Math.PI); g.beginPath(); g.moveTo(18, -82); g.lineTo(-46, 12); g.lineTo(0, 10); g.lineTo(0, -10); g.closePath(); g.fill(); } g.restore();
+}
+
+function grainTex() { const t = canvasTex(512, 512, (g, w, h) => grain(g, w, h, '#9a5526', '#3f1c08', 70)); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(2.5, 1.2); return t; }
 
 export function createAirScene(canvas) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -60,18 +95,21 @@ export function createAirScene(canvas) {
   function build(look) {
     const L = LOOKS[look], root = new T.Group(), add = (geo, m, x, y, z, shadow = true, parent = root) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = shadow; o.receiveShadow = true; parent.add(o); return o; };
     const rr = (shape, a, b, c) => { shape.moveTo(-a + c, -b); shape.lineTo(a - c, -b); shape.absarc(a - c, -b + c, c, -Math.PI / 2, 0, false); shape.lineTo(a, b - c); shape.absarc(a - c, b - c, c, 0, Math.PI / 2, false); shape.lineTo(-a + c, b); shape.absarc(-a + c, b - c, c, Math.PI / 2, Math.PI, false); shape.lineTo(-a, -b + c); shape.absarc(-a + c, -b + c, c, Math.PI, Math.PI * 1.5, false); return shape; };
-    add(new T.PlaneGeometry(2 * A, 2 * B), mat('#ffffff', 1, { envMapIntensity: 0.5, map: canvasTex(1024, Math.round(1024 * B / A), look === 'wave' ? waveArt : mazeArt) }), 0, 0, 0, false);
+    add(new T.PlaneGeometry(2 * A, 2 * B), mat('#ffffff', 1, { envMapIntensity: 0.5, map: canvasTex(1024, Math.round(1024 * B / A), ARTS[look]) }), 0, 0, 0, false);
     // 外框：中間挖洞，兩頭再挖出球門
     const frame = rr(new T.Shape(), A + RAIL, B + RAIL, C + RAIL), g = GOAL, hole = new T.Path(), b = B + 0.055;
     hole.moveTo(-A + C, -B); hole.lineTo(-g, -B); hole.lineTo(-g, -b); hole.lineTo(g, -b); hole.lineTo(g, -B); hole.lineTo(A - C, -B); hole.absarc(A - C, -B + C, C, -Math.PI / 2, 0, false); hole.lineTo(A, B - C); hole.absarc(A - C, B - C, C, 0, Math.PI / 2, false); hole.lineTo(g, B); hole.lineTo(g, b); hole.lineTo(-g, b); hole.lineTo(-g, B); hole.lineTo(-A + C, B); hole.absarc(-A + C, B - C, C, Math.PI / 2, Math.PI, false); hole.lineTo(-A, -B + C); hole.absarc(-A + C, -B + C, C, Math.PI, Math.PI * 1.5, false); frame.holes.push(hole);
-    add(new T.ExtrudeGeometry(frame, { depth: 0.05, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 3, curveSegments: 20 }), mat(L.body, 0.3), 0, 0, -0.008);
-    add(new T.ExtrudeGeometry(rr(new T.Shape(), A + RAIL - 0.02, B + RAIL - 0.02, C + 0.04), { depth: 0.3, bevelEnabled: false, curveSegments: 12 }), mat(look === 'wave' ? '#1b4fa8' : '#15101c', 0.5), 0, 0, -0.32);
+    add(new T.ExtrudeGeometry(frame, { depth: 0.05, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 3, curveSegments: 20 }), L.wood ? mat('#ffffff', 0.45, { map: grainTex() }) : mat(L.body, 0.3, { metalness: L.metal ? 0.6 : 0 }), 0, 0, -0.008);
+    add(new T.ExtrudeGeometry(rr(new T.Shape(), A + RAIL - 0.02, B + RAIL - 0.02, C + 0.04), { depth: 0.3, bevelEnabled: false, curveSegments: 12 }), mat(L.under, 0.5), 0, 0, -0.32);
     // 球門：黑色的洞、上面一條色塊
     for (const s of [-1, 1]) { add(new T.PlaneGeometry(2 * g, 0.056), flat('#05060c'), 0, s * (B + 0.0275), 0.0006, false); add(new T.BoxGeometry(2 * g + 0.05, 0.03, 0.02), mat(L.corner, 0.35), 0, s * (B + 0.071), 0.056); }
     // 四個角和中間的燈座
-    for (const sx of [-1, 1]) { for (const sy of [-1, 1]) { const q = new T.Shape(), r1 = C + RAIL - 0.008, r0 = C + 0.008; q.absarc(0, 0, r1, 0, Math.PI / 2, false); q.absarc(0, 0, r0, Math.PI / 2, 0, true); const o = add(new T.ExtrudeGeometry(q, { depth: 0.012, bevelEnabled: false, curveSegments: 16 }), mat(L.corner, 0.8), sx * (A - C), sy * (B - C), 0.046); o.rotation.z = sx > 0 ? (sy > 0 ? 0 : -Math.PI / 2) : (sy > 0 ? Math.PI / 2 : Math.PI); } add(new T.BoxGeometry(RAIL - 0.006, 0.16, 0.05), mat(L.corner, 0.8), sx * (A + RAIL / 2), 0, 0.06); }
+    const cornerM = L.metal ? mat(L.corner, 0.3, { metalness: 0.9 }) : mat(L.corner, 0.8);
+    for (const sx of [-1, 1]) { for (const sy of [-1, 1]) { const q = new T.Shape(), r1 = C + RAIL - 0.008, r0 = C + 0.008; q.absarc(0, 0, r1, 0, Math.PI / 2, false); q.absarc(0, 0, r0, Math.PI / 2, 0, true); const o = add(new T.ExtrudeGeometry(q, { depth: 0.012, bevelEnabled: false, curveSegments: 16 }), cornerM, sx * (A - C), sy * (B - C), 0.046); o.rotation.z = sx > 0 ? (sy > 0 ? 0 : -Math.PI / 2) : (sy > 0 ? Math.PI / 2 : Math.PI); } add(new T.BoxGeometry(RAIL - 0.006, 0.16, 0.05), cornerM, sx * (A + RAIL / 2), 0, 0.06); }
+    // 復古檯的燈泡：一顆一顆，輪流亮
+    const bulbs = (x, y, len, side, across, m) => { const m2 = flat(L.tube), n = Math.max(2, Math.round(len / 0.052)); [m, m2].forEach((q, k) => { const list = []; for (let i = k; i < n; i += 2) list.push(((i + 0.5) / n - 0.5) * len); const o = new T.InstancedMesh(new T.SphereGeometry(0.0125, 14, 10), q, list.length); list.forEach((d, i) => o.setMatrixAt(i, m4.makeTranslation(x + (across ? d : 0), y + (across ? 0 : d), 0.048))); o.frustumCulled = false; root.add(o); }); tubes.push({ m: m2, side, odd: true }); };
     // 燈管：兩邊四條、兩頭四條。s 是哪一個玩家那一邊
-    const tubes = [], tube = (x, y, len, side, across) => { const m = flat(L.tube), o = add(new T.CylinderGeometry(0.013, 0.013, len, 12), m, x, y, 0.05, false); if (across) o.rotation.z = Math.PI / 2; const h = add(new T.PlaneGeometry(0.19, len + 0.12), flat(L.tube, { map: glow, transparent: true, opacity: 0.7, blending: T.AdditiveBlending, depthWrite: false }), x, y, 0.066, false); if (across) h.rotation.z = Math.PI / 2; tubes.push({ m, h: h.material, side }); };
+    const tubes = [], tube = (x, y, len, side, across) => { const m = flat(L.tube); if (L.bulbs) bulbs(x, y, len, side, across, m); else { const o = add(new T.CylinderGeometry(0.013, 0.013, len, 12), m, x, y, 0.05, false); if (across) o.rotation.z = Math.PI / 2; } const h = add(new T.PlaneGeometry(0.19, len + 0.12), flat(L.tube, { map: glow, transparent: true, opacity: 0.7, blending: T.AdditiveBlending, depthWrite: false }), x, y, 0.066, false); if (across) h.rotation.z = Math.PI / 2; tubes.push({ m, h: h.material, side, odd: false }); };
     const glow = canvasTex(64, 64, (g, w) => { const k = g.createLinearGradient(0, 0, w, 0); k.addColorStop(0, '#000'); k.addColorStop(0.5, '#fff8'); k.addColorStop(1, '#000'); g.fillStyle = k; g.fillRect(0, 0, w, w); const q = g.createLinearGradient(0, 0, 0, w); q.addColorStop(0, '#000'); q.addColorStop(0.12, '#0000'); q.addColorStop(0.88, '#0000'); q.addColorStop(1, '#000'); g.fillStyle = q; g.fillRect(0, 0, w, w); });
     const long = B - C - 0.1; for (const sy of [-1, 1]) { const side = sy < 0 ? 0 : 1; for (const sx of [-1, 1]) { tube(sx * (A + RAIL / 2), sy * (0.095 + long / 2), long - 0.02, side, false); const a = g + 0.035, e = A - C - 0.005; tube(sx * (a + e) / 2, sy * (B + RAIL / 2), e - a, side, true); } }
     // 中間的透明擋板
@@ -83,7 +121,7 @@ export function createAirScene(canvas) {
     const mallets = L.knob.map(c => add(geo, mat(c, 0.28, { side: T.DoubleSide }), 0, 0, 0));
     const disc = new T.CylinderGeometry(R, R, 0.014, 36); disc.rotateX(Math.PI / 2); const ringG = new T.TorusGeometry(R * 0.66, 0.0035, 8, 36);
     const pucks = Array.from({ length: 9 }, () => { const o = add(disc, mat('#ffffff', 0.75, { envMapIntensity: 0.6, emissive: '#000000' }), 0, 0, 0.011), q = add(ringG, flat('#ffffff'), 0, 0, 0.0075, false, o); q.receiveShadow = false; o.visible = false; return o; });
-    const N = 90, tail = new T.InstancedMesh(new T.CircleGeometry(R, 20), flat('#ffffff', { transparent: true, opacity: 0.5, blending: look === 'maze' ? T.AdditiveBlending : undefined, depthWrite: false }), N); tail.frustumCulled = false; for (let i = 0; i < N; i++) { tail.setMatrixAt(i, m4.makeTranslation(0, 0, -5)); tail.setColorAt(i, white); } root.add(tail);
+    const N = 90, tail = new T.InstancedMesh(new T.CircleGeometry(R, 20), flat('#ffffff', { transparent: true, opacity: 0.5, blending: L.glow ? T.AdditiveBlending : undefined, depthWrite: false }), N); tail.frustumCulled = false; for (let i = 0; i < N; i++) { tail.setMatrixAt(i, m4.makeTranslation(0, 0, -5)); tail.setColorAt(i, white); } root.add(tail);
     const sparks = Array.from({ length: 10 }, () => { const o = new T.Mesh(new T.PlaneGeometry(0.16, 0.16), flat('#ffffff', { map: star, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); o.visible = false; o.life = 0; root.add(o); return o; });
     return { L, root, tubes, top, boards, mallets, pucks, tail, N, sparks, trail: new Map(), next: 0, dispose() { const ts = new Set(); root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.dispose) o.dispose(); if (o.material) { if (o.material.map && o.material.map !== star) ts.add(o.material.map); o.material.dispose(); } }); ts.forEach(t => t.dispose()); } };
   }
@@ -91,7 +129,7 @@ export function createAirScene(canvas) {
   function style(next) {
     if (!LOOKS[next]) next = 'wave'; if (next === id) return id;
     if (S) { scene.remove(S.root); S.dispose(); } id = next; S = build(id); scene.add(S.root); drawn = ''; sun.intensity = S.L.light;
-    if (floor.material.map) floor.material.map.dispose(); floor.material.map = canvasTex(512, 512, (g, w) => { g.fillStyle = id === 'wave' ? '#0e1230' : '#160c22'; g.fillRect(0, 0, w, w); for (const [x, y, r, c] of id === 'wave' ? [[256, 256, 210, '#1d5fd0'], [256, 90, 130, '#a02a78'], [110, 130, 90, '#7a2a9a'], [400, 130, 90, '#c03a70']] : [[256, 256, 210, '#7a1f6a'], [256, 90, 130, '#2a3a9a'], [110, 140, 100, '#1f6a8a'], [400, 120, 90, '#a02a50']]) { const k = g.createRadialGradient(x, y, 0, x, y, r); k.addColorStop(0, `${c}b0`); k.addColorStop(1, `${c}00`); g.fillStyle = k; g.fillRect(0, 0, w, w); } }); floor.material.needsUpdate = true;
+    if (floor.material.map) floor.material.map.dispose(); floor.material.map = canvasTex(512, 512, (g, w) => { const F = FLOORS[id]; g.fillStyle = F[0]; g.fillRect(0, 0, w, w); for (const [x, y, r, c] of [[256, 256, 210, F[1]], [256, 90, 130, F[2]], [110, 135, 95, F[3]], [400, 125, 90, F[4]]]) { const k = g.createRadialGradient(x, y, 0, x, y, r); k.addColorStop(0, `${c}b0`); k.addColorStop(1, `${c}00`); g.fillStyle = k; g.fillRect(0, 0, w, w); } }); floor.material.needsUpdate = true;
     resize(); return id;
   }
   let level = 0, slow = 0, seen = 0, before = 0;
@@ -118,14 +156,14 @@ export function createAirScene(canvas) {
     frenzy(on) { frenzy = on ? 1 : 0; },
     sync(table, dt) {
       table.mallets.forEach((m, i) => S.mallets[i].position.set(m.x, m.y, 0));
-      S.pucks.forEach((o, i) => { const p = table.pucks[i]; o.visible = !!p; if (!p) return; o.position.set(p.x, p.y, 0.011); o.rotation.z += (p.vx - p.vy) * dt * 3; const c = S.L.puck[p.color % 4]; if (o.tint !== c) { o.tint = c; o.material.color.set(c); o.material.emissive.set(c); o.material.emissiveIntensity = id === 'maze' ? 0.55 : 0.12; } });
+      S.pucks.forEach((o, i) => { const p = table.pucks[i]; o.visible = !!p; if (!p) return; o.position.set(p.x, p.y, 0.011); o.rotation.z += (p.vx - p.vy) * dt * 3; const c = S.L.puck[p.color % 4]; if (o.tint !== c) { o.tint = c; o.material.color.set(c); o.material.emissive.set(c); o.material.emissiveIntensity = S.L.glow ? 0.55 : 0.12; } });
       for (const k of S.trail.keys()) if (!table.pucks.some(p => p.id === k)) S.trail.delete(k);
-      let n = 0; for (const p of table.pucks) { const l = S.trail.get(p.id) || []; l.unshift([p.x, p.y]); if (l.length > 9) l.pop(); S.trail.set(p.id, l); if (Math.hypot(p.vx, p.vy) < 0.7) continue; l.forEach(([x, y], i) => { if (!i || n >= S.N) return; const k = 0.95 - i * 0.08; m4.makeScale(k, k, 1).setPosition(x, y, 0.0035 - i * 0.0002); S.tail.setMatrixAt(n, m4); S.tail.setColorAt(n++, col.set(S.L.puck[p.color % 4]).multiplyScalar(id === 'maze' ? 0.75 - i * 0.075 : 1)); }); }
-      for (let i = n; i < S.N; i++) S.tail.setMatrixAt(i, m4.makeTranslation(0, 0, -5)); S.tail.instanceMatrix.needsUpdate = true; S.tail.instanceColor.needsUpdate = true; S.tail.material.opacity = id === 'maze' ? 0.6 : 0.09;
+      let n = 0; for (const p of table.pucks) { const l = S.trail.get(p.id) || []; l.unshift([p.x, p.y]); if (l.length > 9) l.pop(); S.trail.set(p.id, l); if (Math.hypot(p.vx, p.vy) < 0.7) continue; l.forEach(([x, y], i) => { if (!i || n >= S.N) return; const k = 0.95 - i * 0.08; m4.makeScale(k, k, 1).setPosition(x, y, 0.0035 - i * 0.0002); S.tail.setMatrixAt(n, m4); S.tail.setColorAt(n++, col.set(S.L.puck[p.color % 4]).multiplyScalar(S.L.glow ? 0.75 - i * 0.075 : 1)); }); }
+      for (let i = n; i < S.N; i++) S.tail.setMatrixAt(i, m4.makeTranslation(0, 0, -5)); S.tail.instanceMatrix.needsUpdate = true; S.tail.instanceColor.needsUpdate = true; S.tail.material.opacity = S.L.glow ? 0.6 : 0.09;
     },
     frame(dt) {
       clock += dt; const base = col.set(S.L.tube).clone();
-      S.tubes.forEach(({ m, h, side }) => { const f = flash[side], on = f > 0.03 && Math.sin(clock * 34) > -0.2 ? f : 0; m.color.copy(base); if (frenzy) m.color.setHSL((clock * (calm ? 0.1 : 0.7) + side * 0.5) % 1, 1, 0.6); m.color.lerp(col.set('#fff3a0'), on); h.color.copy(m.color); h.opacity = 0.34 + 0.06 * Math.sin(clock * 2) + on * 0.45; });
+      S.tubes.forEach(({ m, h, side, odd }) => { const f = flash[side], on = f > 0.03 && Math.sin(clock * 34) > -0.2 ? f : 0; m.color.copy(base); if (frenzy) m.color.setHSL((clock * (calm ? 0.1 : 0.7) + side * 0.5) % 1, 1, 0.6); m.color.lerp(col.set('#fff3a0'), on); if (S.L.bulbs && (Math.floor(clock * (frenzy ? 9 : 2.5)) % 2 === 1) === odd) m.color.multiplyScalar(0.32); if (!h) return; h.color.copy(m.color); h.opacity = 0.34 + 0.06 * Math.sin(clock * 2) + on * 0.45; });
       for (const i of [0, 1]) flash[i] *= Math.exp(-dt * 1.6); S.top.material.color.copy(S.tubes[0].m.color);
       for (const o of S.sparks) { o.life = Math.max(0, o.life - dt * 5); o.visible = o.life > 0; if (o.visible) { o.scale.setScalar(o.size * (1.3 - o.life * 0.5)); o.material.opacity = o.life; } }
       shake = Math.max(0, shake - dt * 3.5); S.root.position.x = Math.sin(clock * 70) * shake * 0.008; S.root.position.y = Math.cos(clock * 57) * shake * 0.008; party.frame(dt); quality();

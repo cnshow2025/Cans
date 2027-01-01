@@ -74,9 +74,9 @@ function tick(now) {
 const HINT = { easy: '慢慢來，適合小朋友', normal: '會打反彈球', hard: '又快又準' };
 function pickLevel() { Snd.wake(); const w = wins(); $('levelBtns').replaceChildren(...Object.keys(P.LEVELS).map(k => button([tag('b', P.LEVELS[k].name), tag('small', w[k] ? `贏過 ${w[k]} 次` : HINT[k])], () => { level = k; start(false); }))); show('levels'); }
 function wear(id) { const k = V.style(id); drawLook(k); draw(); return k; }
-function drawLook(k) { $('lookName').textContent = LOOKS[k].name; $('lookText').textContent = LOOKS[k].text; }
+function drawLook(k) { const all = Object.keys(LOOKS); $('lookName').textContent = `${LOOKS[k].name}　${all.indexOf(k) + 1}／${all.length}`; $('lookText').textContent = LOOKS[k].text; }
 $('soloBtn').onclick = pickLevel; $('duoBtn').onclick = () => start(true); $('levelBack').onclick = goHome;
-$('lookBtn').onclick = () => { Snd.wake(); show('looks'); }; $('otherLook').onclick = () => wear(V.id === 'wave' ? 'maze' : 'wave'); $('lookOk').onclick = () => { set('air-look', V.id); show('home'); };
+$('lookBtn').onclick = () => { Snd.wake(); show('looks'); }; $('otherLook').onclick = () => { const all = Object.keys(LOOKS); wear(all[(all.indexOf(V.id) + 1) % all.length]); }; $('lookOk').onclick = () => { set('air-look', V.id); show('home'); };
 $('againBtn').onclick = () => start(duo); $('homeBtn').onclick = goHome;
 $('leaveBtn').onclick = pause; $('goOn').onclick = resume; $('quitGame').onclick = goHome; $('pause').addEventListener('cancel', e => { e.preventDefault(); resume(); });
 $('rulesBtn').onclick = () => $('rules').showModal(); $('rulesOk').onclick = () => $('rules').close();
