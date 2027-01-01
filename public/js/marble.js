@@ -11,14 +11,14 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, buzz = p =>
 const ladder = createBoard({ key: 'marble-ranks', who: '這次是誰打的？', again: '投 10 元，再來一場', empty: '還沒有成績，打一場試試看', detail: e => e.stage && `過 ${e.stage} 關`, onAgain: () => insert(), onHome: () => goHome() });
 const show = screens('home', 'ranks', 'hud', 'msg', 'gauge', 'hand', 'coin', 'spinBtn', 'bet', 'result');
 // state：menu 首頁、coin 投幣、ready 等按開始、spin 燈在跑、aim 拉桿、fly 珠子在飛、fall 掉進洞裡、pay 結算、end 結束或過關
-let V, G, state = 'menu', wait = 0, lights = { on: [], pay: 0 }, pull = 0, finger = null, startY = 0, sink = null, moveIn = 0, beep = 0, note = 0, want = 1, bet = 1, flash = 0;   // want 想一次打幾顆、bet 這一次真的打幾顆
+let V, G, state = 'menu', wait = 0, lights = { on: [], pay: 0 }, pull = 0, finger = null, startY = 0, room = 1, sink = null, moveIn = 0, beep = 0, note = 0, want = 1, bet = 1, flash = 0;   // want 想一次打幾顆、bet 這一次真的打幾顆
 let no = 0, level = P.levelOf(0), balls = 0, won = 0, total = 0, done = null;   // no 第幾關、won 這一關贏到幾顆、total 全部贏到幾顆、done 已經記進排行榜的那一筆
 
 function message(t, keep = 2) { $('msg').textContent = t; $('msg').hidden = !t; note = t ? keep : 0; }
 function board() {
   $('pts').textContent = balls; $('lv').textContent = `第 ${no + 1} 關 ${Math.min(won, level.goal)}／${level.goal}`;
   const free = state === 'ready', n = free ? Math.min(want, balls) : bet;
-  $('betText').innerHTML = `一次打 <b>${n}</b> 顆`; $('bet').classList.toggle('more', n > 1); $('lessBtn').disabled = !free || n <= 1; $('moreBtn').disabled = !free || n >= Math.min(P.MAX_BET, balls);
+  $('betText').innerHTML = `一次打 <b>${n}</b> 顆`; $('bet').classList.toggle('more', n > 1); $('bet').classList.toggle('off', !free); $('lessBtn').disabled = !free || n <= 1; $('moreBtn').disabled = !free || n >= Math.min(P.MAX_BET, balls);
   V.panel({ bet: state === 'menu' ? 1 : n, flash, balls, level: no, won, goal: level.goal, pay: level.pay, on: ['aim', 'fly', 'fall', 'pay'].includes(state) ? lights.on.length : 0, idle: state === 'menu' ? '投 10 元，打 10 顆' : state === 'spin' ? '燈在跑…' : '' });
 }
 function setup(n) { no = n; level = P.levelOf(n); won = 0; G = P.createTable(level.layout); V.layout(level.layout); V.lamps([]); V.ball(null); V.plunger(0); lights = { on: [], pay: 0 }; }
@@ -33,7 +33,7 @@ function ready() { state = 'ready'; $('spinBtn').disabled = false; V.ball(null);
 // 按「開始」：拿一顆珠子放進發射道，燈跑一下再停
 function spin() {
   if (state !== 'ready') return;
-  Snd.wake(); state = 'spin'; wait = performance.now() + 1000; beep = 0; bet = Math.min(want, balls); balls -= bet; V.heap(balls); G.place(); V.ball(G.ball); $('spinBtn').disabled = true; message(''); board();
+  Snd.wake(); state = 'spin'; wait = performance.now() + 500; beep = 0; bet = Math.min(want, balls); balls -= bet; V.heap(balls); G.place(); V.ball(G.ball); $('spinBtn').disabled = true; message(''); board();
 }
 function aim() {
   state = 'aim'; flash = 0; lights = P.spin(level); moveIn = level.move; V.lamps(lights.on); Snd.beep(true); message(`中了得 ${lights.pay * bet} 顆，按住往下拉`, 4); board();
@@ -74,15 +74,16 @@ function leave() { if (state === 'end' && passed) no++; passed = false; const r 
 function showRanks(r = null) { stop(); ladder.fill(r); show('ranks'); $('ranks').scrollTop = 0; }
 
 // ===== 手指：按住往下拉，放開就彈 =====
+// 從哪裡開始拉都可以；太靠近畫面下緣，就用剩下的距離當全部力道
 const view = $('view'), reach = () => Math.min(innerHeight * 0.3, 230);
 function setPull(x) { pull = x; V.plunger(pull); $('gauge').hidden = !pull; $('gaugeBar').style.height = `${pull * 100}%`; }
 view.addEventListener('pointerdown', e => {
   Snd.wake();
   if (state !== 'aim' || finger !== null) return;
-  finger = e.pointerId; startY = Math.min(e.clientY, innerHeight - reach() - 6); try { view.setPointerCapture(finger); } catch {}
+  finger = e.pointerId; startY = e.clientY; room = Math.max(60, Math.min(reach(), innerHeight - startY - 12)); try { view.setPointerCapture(finger); } catch {}
   $('hand').hidden = true;
 });
-view.addEventListener('pointermove', e => { if (e.pointerId === finger) setPull(Math.max(0, Math.min(1, (e.clientY - Math.max(startY, 0)) / reach()))); });
+view.addEventListener('pointermove', e => { if (e.pointerId === finger) setPull(Math.max(0, Math.min(1, (e.clientY - startY) / room))); });
 function release(e, ok) { if (e.pointerId !== finger) return; finger = null; const p = pull; setPull(0); if (ok && p > 0.03) shoot(p); }
 view.addEventListener('pointerup', e => release(e, true));
 view.addEventListener('pointercancel', e => release(e, false));
@@ -105,7 +106,7 @@ function tick(now) {
   requestAnimationFrame(tick);
   const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
   if (state === 'coin') { if ((wait -= dt) <= 0) { balls = P.COIN; V.heap(balls); Snd.payout(6); begin(0); } }
-  else if (state === 'spin') { if ((beep -= dt) <= 0) { beep = 0.05; const s = P.spin(level); flash = s.on.length; V.lamps(s.on); Snd.tick(); board(); } if (now >= wait) aim(); }   // 照時鐘算，手機跑得慢也一樣一秒停
+  else if (state === 'spin') { if ((beep -= dt) <= 0) { beep = 0.05; const s = P.spin(level); flash = s.on.length; V.lamps(s.on); Snd.tick(); board(); } if (now >= wait) aim(); }   // 照時鐘算，手機跑得慢也一樣半秒停
   else if (state === 'fly') physics(dt); else acc = 0;
   if (state === 'fall') { if (sink) { sink.t += dt * 5; if (sink.t >= 1) { sink = null; V.ball(null); } else V.ball({ x: sink.x, y: sink.y - sink.t * 0.012 }, sink.t); } if ((wait -= dt) <= 0) settle(); }
   if (G.ball) V.ball(state === 'aim' ? { x: G.ball.x, y: G.ball.y - pull * 0.032 } : G.ball);

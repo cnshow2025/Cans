@@ -18,3 +18,4 @@
 }
 @media (orientation: landscape) and (max-height: 520px) { #bet { grid-template-columns: 38px 1fr 38px; font-size: 13px; } #bet b { font-size: 17px; } #bet button { min-height: 34px; } }
 @media (orientation: portrait) { #lv { display: none !important; } }   /* 直拿時燈箱上就有關卡進度 */
+#spinBtn:disabled, #bet.off, #bet.off button { pointer-events: none; }   /* 燈停了以後，從按鈕的位置直接往下拉也可以 */

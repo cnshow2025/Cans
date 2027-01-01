@@ -7,8 +7,8 @@ import { createParty } from './party.js';
 const K = 5, DEEP = 0.034;   // DEEP：玻璃到檯面的深度
 const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new T.CanvasTexture(c); draw(c.getContext('2d'), w, h); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
 const mat = (color, roughness = 0.5, more = {}) => new T.MeshStandardMaterial({ color, roughness, ...more });
-const X0 = P.LEFT, X1 = P.OUT, LOW = -0.082, BOX = { l: -0.1, r: 0.178, y: -0.137, h: 0.05 };   // LOW：發射道的底；BOX：裝珠子的盒子
-export const BUTTON = { x: -0.16, y: -0.112 }, BET = { l: -0.108, r: 0.2, y: -0.038 };   // 開始按鈕、加碼按鈕的位置
+const X0 = P.LEFT, X1 = P.OUT, LOW = -0.082, BOX = { l: -0.198, r: 0.066, y: -0.137, h: 0.05 };   // LOW：發射道的底；BOX：裝珠子的盒子
+export const BUTTON = { x: 0.134, y: -0.114 }, BET = { l: -0.198, r: 0.082, y: -0.038 };   // 開始按鈕、加碼按鈕的位置
 
 export function createMarbleScene(canvas) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -66,7 +66,7 @@ export function createMarbleScene(canvas) {
   add(new T.PlaneGeometry(0.446, 0.446 * 340 / 1024), new T.MeshBasicMaterial({ map: pt, toneMapped: false }), (X0 + X1) / 2, (P.TOP + 0.031 + 0.69) / 2, DEEP + 0.001, false);
   box(X0 - 0.02, X1 + 0.02, -0.175, LOW - 0.02, -0.03, DEEP - 0.016, mat('#c8202c', 0.4)); box(BOX.l, BOX.r, BOX.y, BOX.y + BOX.h, DEEP - 0.016, DEEP - 0.0155, dark, false);
   for (const [a, b, c, d] of [[BOX.l - 0.005, BOX.r + 0.005, BOX.y - 0.005, BOX.y], [BOX.l - 0.005, BOX.l, BOX.y, BOX.y + BOX.h], [BOX.r, BOX.r + 0.005, BOX.y, BOX.y + BOX.h]]) box(a, b, c, d, DEEP - 0.016, DEEP + 0.008, yellow);
-  const MAX = 68, per = 17, heap = new T.InstancedMesh(new T.SphereGeometry(0.0078, 18, 14), steel, MAX); heap.castShadow = true; heap.frustumCulled = false; root.add(heap);
+  const MAX = 64, per = 16, heap = new T.InstancedMesh(new T.SphereGeometry(0.0078, 18, 14), steel, MAX); heap.castShadow = true; heap.frustumCulled = false; root.add(heap);
   const drops = Array.from({ length: MAX }, (_, i) => { const r = Math.floor(i / per), c = i % per; return { x: BOX.l + 0.0085 + c * 0.01625 + (r % 2 ? 0.0035 : 0), y: BOX.y + 0.008 + r * 0.0125, z: DEEP - 0.0065 + ((i * 7) % 3) * 0.001, h: 0, wait: 0, v: 0 }; }); let shown = 0;
   // 跑馬燈泡
   const bulbs = []; { const a = X0 - 0.012, b = X1 + 0.012, y0 = LOW + 0.02, y1 = P.TOP + 0.016; for (let y = y0; y < y1; y += 0.0235) bulbs.push([a, y]); for (let x = a; x < b; x += 0.0235) bulbs.push([x, y1]); for (let y = y1; y > y0; y -= 0.0235) bulbs.push([b, y]); }
@@ -81,7 +81,7 @@ export function createMarbleScene(canvas) {
     const w = innerWidth, h = innerHeight, tall = w < h, top = tall ? 68 : 6, bottom = tall ? 10 : 6, side = tall ? 4 : 120;
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, [2.5, 1.6, 1][level])); renderer.setSize(w, h, false); camera.aspect = w / h;
     const y0 = (tall ? -0.182 : -0.18) * K, y1 = (tall ? 0.696 : P.TOP + 0.036) * K, wide = (X1 - X0 + 0.088) * K, px = Math.min((h - top - bottom) / (y1 - y0), (w - side * 2) / wide);   // 一單位有幾個像素
-    const d = h / px / 2 / Math.tan(camera.fov * Math.PI / 360), free = h - top - bottom - (y1 - y0) * px, mid = (y0 + y1) / 2 + (top - bottom + free * 0.1) / 2 / px, x = (X0 + X1) / 2 * K;
+    const d = h / px / 2 / Math.tan(camera.fov * Math.PI / 360), free = h - top - bottom - (y1 - y0) * px, mid = (y0 + y1) / 2 + (top - bottom - free * 0.7) / 2 / px, x = (X0 + X1) / 2 * K;
     camera.position.set(x, mid, d + DEEP * K); camera.lookAt(x, mid, 0); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); renderer.render(scene, camera);
   }
   layout(0);
